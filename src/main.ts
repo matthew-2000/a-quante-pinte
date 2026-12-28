@@ -91,7 +91,7 @@ function startMap() {
   });
   map.touchZoomRotate.disableRotation();
   map.addControl(new NavigationControl({ showCompass: false }), 'top-right');
-  map.addControl(new AttributionControl({ compact: true, customAttribution: '<a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://openmaptiles.org">OpenMapTiles</a>, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }), 'bottom-right');
+  map.addControl(new AttributionControl({ compact: true }), 'bottom-right');
   map.addControl(scale, 'top-left');
 
   return new Promise<void>((done) => map.once('style.load', () => {
@@ -117,6 +117,7 @@ function startMap() {
   }));
 }
 
+let popup: Popup | null = null;
 function showPub(f: MapGeoJSONFeature) {
   const p = data!.pubs.find((q) => q.osm === f.properties.osm);
   if (!p) return;
@@ -124,7 +125,8 @@ function showPub(f: MapGeoJSONFeature) {
   if (p.address) body.append(el('p', {}, p.address));
   if (p.hours) body.append(el('p', {}, p.hours));
   body.append(link(editUrl(p), t().fix));
-  new Popup({ maxWidth: '260px' }).setLngLat([p.lng, p.lat]).setDOMContent(body).addTo(map);
+  popup?.remove();
+  popup = new Popup({ maxWidth: '260px' }).setLngLat([p.lng, p.lat]).setDOMContent(body).addTo(map);
 }
 
 const setData = (id: string, g: FeatureCollection) => (map.getSource(id) as GeoJSONSource).setData(g);
@@ -176,6 +178,7 @@ function drawDesert() {
 
 function setMode(next: typeof mode) {
   mode = next;
+  popup?.remove();
   if (!data) return render();
   const near = mode === 'near';
   if (near) {
