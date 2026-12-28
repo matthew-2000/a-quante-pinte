@@ -1,0 +1,34 @@
+name: Prova temporanea
+on: { push: { branches: [claude/happy-archimedes-5y58n7] } }
+permissions: { contents: read }
+jobs:
+  overpass:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: |
+          cat > p.mjs <<'X'
+          import { OVERPASS_URLS, nearbyQuery, toPlaces } from './src/osm.js';
+          for (const [n, la, lo] of [['Avellino', 40.9146, 14.7906], ['Roma', 41.9, 12.48], ['Nizza', 43.7, 7.26], ['Lampedusa', 35.502, 12.609]]) for (const url of OVERPASS_URLS) {
+            const t = Date.now();
+            try {
+              const r = await fetch(url, { method: 'POST', headers: { 'User-Agent': 'a-quante-pinte/1.0' }, body: new URLSearchParams({ data: nearbyQuery(la, lo, 300) }), signal: AbortSignal.timeout(20000) });
+              const p = toPlaces(await r.json());
+              console.log(n, new URL(url).host, r.status, `${Date.now() - t}ms`, 'Italia:', p.inItaly, 'locali:', p.places.length, p.places.slice(0, 3).map((x) => x.name));
+            } catch (e) { console.log(n, new URL(url).host, 'ERRORE', e.message, `${Date.now() - t}ms`); }
+          }
+          X
+          node p.mjs
+      - run: node --env-file=.env scripts/fetch-reports.mjs && cat public/data/reports.json
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npm run test:e2e
