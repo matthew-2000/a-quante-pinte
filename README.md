@@ -5,7 +5,6 @@ Quanto è lontana la prossima Guinness, misurato in pinte. Una spillatura fatta 
 - **La più vicina**: distanza a piedi in pinte, con isocrone a 1, 3 e 5 pinte.
 - **Il deserto**: il punto d'Italia più lontano da una spina, isole minori escluse.
 - **Dati onesti**: i locali confermati su OpenStreetMap sono distinti da quelli solo probabili.
-
 - **Ricerca** per comune o indirizzo, percorso con una tacca per pinta, link condivisibile.
 - **Come funziona**: l'algoritmo del deserto passo per passo, sui dati del giorno.
 
@@ -19,6 +18,8 @@ npm run data   # facoltativo: scarica i locali da OpenStreetMap
 npm run dev
 ```
 
+Senza `npm run data` il sito interroga Overpass dal browser e tiene i dati in cache per un giorno.
+
 ## Test
 
 ```sh
@@ -27,8 +28,6 @@ npm run build && npm run test:e2e   # il sito in Chrome, con servizi simulati
 ```
 
 I test nel browser girano a ogni push e bloccano la pubblicazione se falliscono.
-
-Senza `npm run data` il sito interroga Overpass dal browser e tiene i dati in cache per un giorno.
 
 ## Pubblicazione
 

@@ -3,7 +3,7 @@ on:
   push: { branches: [main] }
   schedule: [{ cron: '17 3 * * *' }]
   workflow_dispatch:
-permissions: { contents: read, actions: read, pages: write, id-token: write }
+permissions: { contents: read, pages: write, id-token: write }
 concurrency: { group: pages, cancel-in-progress: false }
 jobs:
   deploy:
@@ -25,16 +25,5 @@ jobs:
         if: github.event_name == 'push'
       - uses: actions/upload-pages-artifact@v5
         with: { path: dist }
-      # Se in Settings > Pages la sorgente è un ramo, GitHub pubblica anche i file
-      # grezzi: si aspetta che finisca, così l'ultima versione online è la build.
-      - name: Attende l'eventuale pubblicazione dal ramo
-        if: github.event_name == 'push'
-        env: { GH_TOKEN: '${{ github.token }}' }
-        run: |
-          for i in $(seq 30); do
-            n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$GITHUB_SHA&per_page=30" --jq '[.workflow_runs[] | select(.path | test("pages-build-deployment")) | select(.status != "completed")] | length')
-            [ "$n" = 0 ] && break
-            sleep 10
-          done
       - id: pages
         uses: actions/deploy-pages@v5
