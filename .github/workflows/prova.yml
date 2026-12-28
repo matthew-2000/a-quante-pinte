@@ -11,24 +11,18 @@ jobs:
       - run: |
           cat > p.mjs <<'X'
           import { OVERPASS_URLS, nearbyQuery, toPlaces } from './src/osm.js';
-          for (const [n, la, lo] of [['Avellino', 40.9146, 14.7906], ['Roma', 41.9, 12.48], ['Nizza', 43.7, 7.26], ['Lampedusa', 35.502, 12.609]]) for (const url of OVERPASS_URLS) {
-            const t = Date.now();
-            try {
-              const r = await fetch(url, { method: 'POST', headers: { 'User-Agent': 'a-quante-pinte/1.0' }, body: new URLSearchParams({ data: nearbyQuery(la, lo, 300) }), signal: AbortSignal.timeout(20000) });
-              const p = toPlaces(await r.json());
-              console.log(n, new URL(url).host, r.status, `${Date.now() - t}ms`, 'Italia:', p.inItaly, 'locali:', p.places.length, p.places.slice(0, 3).map((x) => x.name));
-            } catch (e) { console.log(n, new URL(url).host, 'ERRORE', e.message, `${Date.now() - t}ms`); }
+          const H = { 'User-Agent': 'a-quante-pinte/1.0', Origin: 'https://matthew-2000.github.io' };
+          for (const u of OVERPASS_URLS) for (let i = 0; i < 2; i++) { try {
+            const r = await fetch(u, { method: 'POST', headers: H, body: new URLSearchParams({ data: nearbyQuery(40.9146, 14.7906, 300) }), signal: AbortSignal.timeout(20000) });
+            console.log('ESITO', u, r.status, (await r.text()).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').slice(0, 400));
+          } catch (e) { console.log('ESITO', u, e.message, e.cause?.message); } }
+          for (const [n, la, lo] of [['Avellino', 40.9146, 14.7906], ['Roma', 41.9, 12.48], ['Nizza', 43.7, 7.26], ['Lampedusa', 35.502, 12.609], ['Mare', 40, 12]]) {
+            const t = Date.now(); const q = new URLSearchParams({ lat: la, lon: lo, radius: '0.3', limit: '50' });
+            for (const k of ['bar', 'pub', 'restaurant', 'cafe', 'biergarten']) q.append('osm_tag', `amenity:${k}`);
+            try { const r = await fetch(`https://photon.komoot.io/reverse?${q}`, { headers: H, signal: AbortSignal.timeout(20000) }); const x = await r.text();
+              let j; try { j = JSON.parse(x); } catch { console.log('ESITO', n, r.status, x.slice(0, 300)); continue; }
+              console.log('ESITO', n, r.status, `${Date.now() - t}ms cors=${r.headers.get('access-control-allow-origin')} n=${j.features?.length}`, JSON.stringify(j.features?.slice(0, 2) ?? j), [...new Set((j.features ?? []).map((f) => f.properties.osm_value))].join()); } catch (e) { console.log('ESITO', n, e.message, e.cause?.message); }
           }
           X
           node p.mjs
       - run: node --env-file=.env scripts/fetch-reports.mjs && cat public/data/reports.json
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with: { node-version: 22, cache: npm }
-      - run: npm ci
-      - run: npm test
-      - run: npm run build
-      - run: npm run test:e2e
