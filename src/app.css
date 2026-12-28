@@ -84,3 +84,31 @@ summary { cursor: pointer; padding: .7rem 0; }
   footer { margin-top: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .pour g rect { animation: none; } }
+
+/* ricerca */
+#search { flex: 1 0 100%; display: flex; flex-direction: column; gap: .3rem; }
+#search label { font-weight: 650; }
+.field { display: flex; }
+.field input { flex: 1; min-width: 0; height: 48px; padding: 0 .8rem; font-size: 1rem; background: var(--well); color: var(--foam); border: 2px solid var(--gold); border-right: 0; border-radius: 4px 0 0 4px; }
+.field input::placeholder { color: var(--soft); opacity: 1; }
+.field button { padding: 0 1rem; background: var(--foam); color: var(--ink); font-weight: 700; border-radius: 0 4px 4px 0; }
+#found { list-style: none; margin: 0; padding: 0; }
+#found button { width: 100%; min-height: 44px; padding: .4rem .2rem; text-align: left; border-bottom: 1px solid #4b2d1f; }
+#found button:hover { background: #2c1810; }
+#found small { margin-left: .5rem; color: var(--soft); }
+#note:empty { display: none; }
+.as-link { padding: .45rem 0; color: var(--gold); text-decoration: underline; text-underline-offset: 3px; }
+
+/* i due deserti */
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.choices button { display: flex; flex-direction: column; align-items: flex-start; gap: .1rem; padding: .7rem .8rem; text-align: left; border: 2px solid #5f3a28; border-radius: 4px; }
+.choices span, .choices small { font-size: .85rem; line-height: 1.25; color: var(--soft); }
+.choices strong { font-size: 1.15rem; }
+.choices [aria-pressed=true] { border-color: var(--foam); background: #050201; }
+
+/* pannello richiudibile, solo sul telefono */
+#fold { min-height: 44px; padding: 0 .2rem; font-size: .9rem; font-weight: 700; }
+.foam h1 { margin-right: auto; }
+#peek { padding: .7rem 1.1rem calc(.8rem + env(safe-area-inset-bottom)); font-weight: 650; }
+@media (max-width: 799px) { .folded .stout { display: none; } }
+@media (min-width: 800px) { #fold, #peek { display: none; } }

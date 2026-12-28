@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>How “How many pints?” works</title>
+  <meta name="description" content="How to find the point in Italy farthest from a Guinness, and how far to trust the data.">
+  <meta name="theme-color" content="#f3e3c3">
+  <meta property="og:title" content="How “How many pints?” works">
+  <meta property="og:description" content="How to find the point in Italy farthest from a Guinness, and how far to trust the data.">
+  <meta property="og:image" content="https://matthew-2000.github.io/a-quante-pinte/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="alternate" hreflang="it" href="https://matthew-2000.github.io/a-quante-pinte/come-funziona.html">
+  <link rel="alternate" hreflang="en" href="https://matthew-2000.github.io/a-quante-pinte/how-it-works.html">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+</head>
+<body>
+  <header>
+    <nav><a href="./?lang=en">Back to the map</a><a href="./come-funziona.html" lang="it">Italiano</a></nav>
+    <h1>How to find the Guinness desert</h1>
+  </header>
+  <main>
+    <p>A proper pour takes 119.5 seconds. At 5 km/h, that is about 166 metres of walking. That distance is one pint of road, and the whole site is measured in it.</p>
+
+    <h2>The problem</h2>
+    <p>I want the point in Italy farthest from any place that pours it. This is the largest empty circle problem: the biggest circle you can draw without touching a pub, with its centre inside the border.</p>
+    <p>I could measure the distance on a very fine grid, but that takes millions of points. Almost all would be wasted: from the centre of Milan, I already know the desert is not there.</p>
+
+    <h2>The idea that skips the wasted work</h2>
+    <p class="rule">If I move by one kilometre, the distance to the nearest pub can grow by one kilometre at most.</p>
+    <p>So measuring the centre of a cell tells me the most the whole cell could be worth: the distance from its centre plus half its diagonal. If that maximum does not beat the best point so far, I discard the entire cell. I split the others into four and repeat.</p>
+    <p>This is a branch and bound algorithm. The result is the best possible, to within 250 metres. Here it is at work on the confirmed places.</p>
+    <div id="demo" hidden>
+      <canvas id="cells" role="img" aria-label="Map of Italy divided into cells that shrink towards the farthest point"></canvas>
+      <div class="steps"><button id="prev" type="button">Back</button><span id="step"></span><button id="next" type="button">Next</button></div>
+      <p class="key"><span><i></i>cells kept</span><span class="no"><i></i>cells discarded</span><span class="pub"><i></i>confirmed places</span></p>
+      <p id="state" aria-live="polite"></p>
+    </div>
+    <h2>How far to trust the data</h2>
+    <p id="today"></p>
+    <p>Places come from OpenStreetMap, where the <code>brewery</code> tag lists the beers served. I call a place “confirmed” only if that tag mentions Guinness. The “likely” ones are pubs with Irish cuisine or a name that suggests it.</p>
+    <ul>
+      <li><strong>A gap on the map can be a gap in the data.</strong> If nobody fills in the tag in an area, it looks like a desert even when the beer is there.</li>
+      <li><strong>Likely places can be wrong.</strong> An Irish name does not guarantee a Guinness tap.</li>
+      <li><strong>Borders cut through reality.</strong> A pub just across the border, in France or Slovenia, is not counted.</li>
+      <li><strong>The desert is measured in a straight line.</strong> From Sardinia, for example, that line can cross the sea.</li>
+      <li><strong>Smaller islands are excluded.</strong> The borders are simplified too, so the exact point is indicative.</li>
+    </ul>
+    <p>Know a place that is missing? Add <code>brewery=Guinness</code> on <a href="https://www.openstreetmap.org">OpenStreetMap</a>: the map updates every night.</p>
+
+    <h2>Walking routes</h2>
+    <p>For the nearest place, a straight line is not enough: a river or a railway changes the answer. I take the six closest places in a straight line, compute walking times with <a href="https://github.com/valhalla/valhalla">Valhalla</a>, and keep the fastest. Beyond 20 km I show an estimate: the straight line plus 30%.</p>
+
+    <h2>What it is made of</h2>
+    <p>TypeScript and MapLibre, with no server. Every night a GitHub Action downloads the places and rebuilds the site. Maps by OpenFreeMap, routes by FOSSGIS, addresses by Nominatim, towns from <a href="https://github.com/opendatasicilia/comuni-italiani">opendatasicilia</a>, borders from <a href="https://github.com/openpolis/geojson-italy">openpolis</a>. The code is on <a href="https://github.com/matthew-2000/a-quante-pinte">GitHub</a>.</p>
+    <p>A personal project by <a href="https://matthew-2000.github.io/">Matteo Ercolino</a>, not affiliated with Guinness or Diageo.</p>
+  </main>
+  <script type="module" src="/src/how.ts"></script>
+</body>
+</html>

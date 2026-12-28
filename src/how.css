@@ -1,0 +1,29 @@
+:root { --well: #120906; --body: #1d0f0a; --gold: #d0a04a; --foam: #f3e3c3; --ink: #1d0f0a; --soft: #cdb594; color-scheme: dark; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--body); color: var(--foam); font: 400 1.1rem/1.6 'Bricolage Grotesque Variable', system-ui, sans-serif; }
+header { background: var(--foam); color: var(--ink); padding: 1rem 1.2rem 2.2rem; }
+header nav { display: flex; justify-content: space-between; margin: 0 auto 2.4rem; max-width: 44rem; }
+header a { color: inherit; padding: .6rem 0; }
+h1 { max-width: 44rem; margin: 0 auto; font-size: clamp(2.2rem, 8vw, 4rem); font-weight: 800; line-height: 1; letter-spacing: -.04em; text-wrap: balance; }
+main { max-width: 44rem; margin: 0 auto; padding: 1.8rem 1.2rem 4rem; }
+h2 { margin: 3rem 0 .6rem; font-size: 1.7rem; font-weight: 750; line-height: 1.15; letter-spacing: -.02em; }
+p { margin: 0 0 1rem; max-width: 65ch; }
+li { margin-bottom: .6rem; }
+ul { padding-left: 1.2rem; max-width: 65ch; }
+a { color: var(--gold); text-underline-offset: 3px; }
+code { padding: .1em .3em; background: var(--well); font-size: .9em; }
+.rule { padding: 1rem 1.2rem; background: var(--well); border-left: 4px solid var(--gold); }
+#demo { margin: 1.6rem 0; }
+#cells { display: block; width: min(100%, 30rem); margin: 0 auto; }
+.steps { display: flex; align-items: center; justify-content: center; gap: 1rem; margin: 1rem 0 .6rem; }
+.steps span { min-width: 8.5rem; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.steps button { min-height: 48px; padding: 0 1.2rem; border: 0; border-radius: 4px; background: var(--gold); color: var(--ink); font: 700 1rem 'Bricolage Grotesque Variable', sans-serif; cursor: pointer; }
+.steps button:disabled { background: #4b2d1f; color: var(--soft); cursor: default; }
+#state { margin: 0 auto; min-height: 7em; text-align: center; }
+.key { display: flex; flex-wrap: wrap; justify-content: center; gap: .2rem 1.2rem; margin: 0 auto .8rem; font-size: .95rem; color: var(--soft); }
+.key i { display: inline-block; width: .9em; height: .9em; margin-right: .4em; vertical-align: -.1em; background: var(--gold); }
+.key .no i { background: #54201a; }
+.key .pub i { border-radius: 50%; background: var(--foam); transform: scale(.7); }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+header :focus-visible { outline-color: #8f2f20; }

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Come funziona A quante pinte?</title>
+  <meta name="description" content="Come si trova il punto d’Italia più lontano da una Guinness, e quanto ci si può fidare dei dati.">
+  <meta name="theme-color" content="#f3e3c3">
+  <meta property="og:title" content="Come funziona A quante pinte?">
+  <meta property="og:description" content="Come si trova il punto d’Italia più lontano da una Guinness, e quanto ci si può fidare dei dati.">
+  <meta property="og:image" content="https://matthew-2000.github.io/a-quante-pinte/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="alternate" hreflang="it" href="https://matthew-2000.github.io/a-quante-pinte/come-funziona.html">
+  <link rel="alternate" hreflang="en" href="https://matthew-2000.github.io/a-quante-pinte/how-it-works.html">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+</head>
+<body>
+  <header>
+    <nav><a href="./?lang=it">Torna alla mappa</a><a href="./how-it-works.html" lang="en">English</a></nav>
+    <h1>Come si trova il deserto della Guinness</h1>
+  </header>
+  <main>
+    <p>Una spillatura fatta bene dura 119,5 secondi. A 5 km/h, in quel tempo si percorrono circa 166 metri. Questa è una pinta di strada, e tutto il sito usa questa misura.</p>
+
+    <h2>Il problema</h2>
+    <p>Voglio il punto d’Italia più lontano da qualsiasi locale. È il problema del cerchio vuoto massimo: il cerchio più grande che si può disegnare senza toccare un pub, con il centro dentro i confini.</p>
+    <p>Potrei misurare la distanza su una griglia fittissima, ma servirebbero milioni di punti. Quasi tutti sarebbero sprecati: se sono in centro a Milano, so già che il deserto non è lì.</p>
+
+    <h2>L’idea che evita il lavoro inutile</h2>
+    <p class="rule">Se mi sposto di un chilometro, la distanza dal pub più vicino può crescere al massimo di un chilometro.</p>
+    <p>Quindi mi basta misurare il centro di una cella per sapere quanto può valere, al massimo, tutta la cella: la distanza dal centro più la semidiagonale. Se quel massimo non batte il miglior punto già trovato, scarto la cella intera. Le altre le divido in quattro e ripeto.</p>
+    <p>È un algoritmo branch and bound. Il risultato è il migliore possibile, con un errore massimo di 250 metri. Qui lo vedi al lavoro sui locali confermati.</p>
+    <div id="demo" hidden>
+      <canvas id="cells" role="img" aria-label="Mappa d’Italia divisa in celle, che si restringono verso il punto più lontano"></canvas>
+      <div class="steps"><button id="prev" type="button">Indietro</button><span id="step"></span><button id="next" type="button">Avanti</button></div>
+      <p class="key"><span><i></i>celle tenute</span><span class="no"><i></i>celle scartate</span><span class="pub"><i></i>locali confermati</span></p>
+      <p id="state" aria-live="polite"></p>
+    </div>
+    <h2>Quanto fidarsi dei dati</h2>
+    <p id="today"></p>
+    <p>I locali vengono da OpenStreetMap, dove il tag <code>brewery</code> indica le birre servite. Chiamo “confermati” solo quelli in cui il tag cita la Guinness. I “probabili” sono pub con cucina irlandese o un nome che lo suggerisce.</p>
+    <ul>
+      <li><strong>Un vuoto sulla mappa può essere un vuoto nei dati.</strong> Se in una zona nessuno compila il tag, sembra un deserto anche se la birra c’è.</li>
+      <li><strong>I probabili possono essere sbagliati.</strong> Un nome irlandese non garantisce una spina di Guinness.</li>
+      <li><strong>I confini tagliano la realtà.</strong> Un pub appena oltre frontiera, in Francia o in Slovenia, non viene contato.</li>
+      <li><strong>Il deserto si misura in linea d’aria.</strong> Dalla Sardegna, per esempio, la linea può attraversare il mare.</li>
+      <li><strong>Le isole minori sono escluse.</strong> I confini sono anche semplificati, quindi il punto esatto è indicativo.</li>
+    </ul>
+    <p>Conosci un locale che manca? Aggiungi <code>brewery=Guinness</code> su <a href="https://www.openstreetmap.org">OpenStreetMap</a>: la mappa si aggiorna ogni notte.</p>
+
+    <h2>I percorsi a piedi</h2>
+    <p>Per il locale più vicino la linea d’aria non basta: un fiume o una ferrovia cambiano la risposta. Prendo i sei locali più vicini in linea d’aria, calcolo i tempi a piedi con <a href="https://github.com/valhalla/valhalla">Valhalla</a> e tengo il più veloce. Oltre i 20 km mostro una stima: linea d’aria più il 30%.</p>
+
+    <h2>Con cosa è fatto</h2>
+    <p>TypeScript e MapLibre, senza server. Ogni notte una GitHub Action scarica i locali e ricostruisce il sito. Mappe OpenFreeMap, percorsi FOSSGIS, indirizzi Nominatim, comuni da <a href="https://github.com/opendatasicilia/comuni-italiani">opendatasicilia</a>, confini da <a href="https://github.com/openpolis/geojson-italy">openpolis</a>. Il codice è su <a href="https://github.com/matthew-2000/a-quante-pinte">GitHub</a>.</p>
+    <p>Un progetto personale di <a href="https://matthew-2000.github.io/it/">Matteo Ercolino</a>, non collegato a Guinness o Diageo.</p>
+  </main>
+  <script type="module" src="/src/how.ts"></script>
+</body>
+</html>

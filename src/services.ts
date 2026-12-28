@@ -1,8 +1,8 @@
 import type { FeatureCollection, Point } from 'geojson';
-import { DETOUR, PINT_SECONDS, WALK_KMH, estimatedIsochrones, metersToPints, nearest, secondsToPints, type LngLat } from './geo';
+import { DETOUR, PINT_SECONDS, WALK_KMH, decodePolyline, estimatedIsochrones, metersToPints, nearest, secondsToPints, type LngLat } from './geo';
 import { OVERPASS_QUERY, OVERPASS_URLS, toGeoJSON } from './osm.js';
 
-export interface Pub { lng: number; lat: number; osm: string; name: string; confirmed: boolean; address: string; hours: string }
+export interface Pub { lng: number; lat: number; osm: string; name: string; confirmed: boolean; address: string; hours: string; open?: [number, number][] }
 export interface Dataset { pubs: Pub[]; updated: Date }
 
 const VALHALLA = 'https://valhalla1.openstreetmap.de';
@@ -52,12 +52,12 @@ async function valhalla(path: string, body: unknown, signal: AbortSignal) {
 const round = (v: number) => Math.round(v * 1e4) / 1e4; // circa 10 m: basta e protegge un po' la posizione
 const costing = { costing: 'pedestrian', costing_options: { pedestrian: { walking_speed: WALK_KMH } } };
 
-export interface Walk { pub: Pub; meters: number; pints: number; estimated: boolean }
+export interface Walk { pub: Pub; meters: number; pints: number; estimated: boolean; path: LngLat[] }
 
 export async function walkToNearest(pubs: Pub[], at: LngLat, signal: AbortSignal): Promise<Walk | null> {
   const near = nearest(pubs, at, 6);
   if (!near.length) return null;
-  const guess: Walk = { pub: near[0].item, meters: near[0].meters * DETOUR, pints: metersToPints(near[0].meters * DETOUR), estimated: true };
+  const guess: Walk = { pub: near[0].item, meters: near[0].meters * DETOUR, pints: metersToPints(near[0].meters * DETOUR), estimated: true, path: [at, [near[0].item.lng, near[0].item.lat]] };
   if (near[0].meters > 20_000) return guess;
   try {
     const targets = near.filter((n) => n.meters < 25_000);
@@ -70,7 +70,12 @@ export async function walkToNearest(pubs: Pub[], at: LngLat, signal: AbortSignal
       .filter((r) => r.time != null && r.distance != null)
       .sort((a, b) => a.time! - b.time!);
     if (!row.length) return guess;
-    return { pub: row[0].pub, meters: row[0].distance! * 1000, pints: secondsToPints(row[0].time!), estimated: false };
+    const { pub } = row[0];
+    const route = await valhalla('route', {
+      locations: [{ lat: round(at[1]), lon: round(at[0]) }, { lat: pub.lat, lon: pub.lng }], ...costing, directions_type: 'none',
+    }, signal);
+    const { length, time } = route.trip.summary as { length: number; time: number };
+    return { pub, meters: length * 1000, pints: secondsToPints(time), estimated: false, path: decodePolyline(route.trip.legs[0].shape) };
   } catch (err) {
     if (signal.aborted) throw err;
     return guess;
@@ -94,4 +99,31 @@ export async function isochrones(at: LngLat, pints: number[], signal: AbortSigna
     if (signal.aborted) throw err;
     return { data: estimatedIsochrones(at, pints), estimated: true };
   }
+}
+
+export interface Place { name: string; note: string; at: LngLat }
+let comuni: Promise<Place[]> | null = null;
+/** I comuni italiani, dal più popoloso. Si scaricano solo quando servono. */
+export const loadComuni = () => (comuni ??= import('./comuni.json').then((m) =>
+  (m.default as unknown as [string, string, number, number][]).map(([name, note, lat, lng]) => ({ name, note, at: [lng, lat] as LngLat }))));
+
+const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/gi, ' ').trim().toLowerCase();
+
+export function matchPlaces(all: Place[], query: string, n = 5): Place[] {
+  const q = plain(query);
+  if (q.length < 2) return [];
+  const rank = (p: Place) => { const s = plain(p.name); return s === q ? 0 : s.startsWith(q) ? 1 : q.split(' ').every((w) => ` ${s}`.includes(` ${w}`)) ? 2 : 3; };
+  return all.map((p) => ({ p, r: rank(p) })).filter((x) => x.r < 3).sort((a, b) => a.r - b.r).slice(0, n).map((x) => x.p);
+}
+export const samePlace = (a: string, b: string) => plain(a) === plain(b);
+
+/** Indirizzi con Nominatim: una richiesta per invio, mai mentre si scrive (regole del servizio). */
+export async function findAddress(query: string, lang: string): Promise<Place[]> {
+  const url = `https://nominatim.openstreetmap.org/search?${new URLSearchParams({ q: query, format: 'jsonv2', countrycodes: 'it', limit: '4', 'accept-language': lang })}`;
+  const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+  if (!res.ok) throw new Error(`Nominatim ${res.status}`);
+  return ((await res.json()) as { display_name: string; lat: string; lon: string }[]).map((r) => {
+    const [name, ...rest] = r.display_name.split(', ');
+    return { name: /^\d/.test(name) && rest.length ? `${rest.shift()} ${name}` : name, note: rest.slice(0, 3).join(', '), at: [+r.lon, +r.lat] as LngLat };
+  });
 }

@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { MultiPolygon } from 'geojson';
 import italiaJson from '../src/italia.json';
-import { METERS_PER_PINT, contains, distanceToNearest, findDesert, haversine, nearest } from '../src/geo';
+import { METERS_PER_PINT, contains, decodePolyline, distanceToNearest, findDesert, haversine, nearest, pintTicks } from '../src/geo';
+import comuni from '../src/comuni.json';
+import { openStatus } from '../src/hours';
+import { matchPlaces, type Place } from '../src/services';
 import { toGeoJSON } from '../src/osm.js';
 
 const italia = (italiaJson as any).geometries[0] as MultiPolygon;
@@ -55,4 +58,28 @@ describe('dati OSM', () => {
     expect(g.features.map((f) => f.properties!.confirmed)).toEqual([true, false, false]);
   });
   it('segnala il timeout di Overpass', () => expect(() => toGeoJSON({ elements: [], remark: 'runtime error: Query timed out' })).toThrow());
+});
+
+describe('percorso', () => {
+  it('decodifica la polyline a 6 decimali', () => expect(decodePolyline('_izlhA~rlgdF_{geC~ywl@_kwzCn`{nI')).toEqual([[-120.2, 38.5], [-120.95, 40.7], [-126.453, 43.252]]));
+  it('mette una tacca per pinta, a distanza uguale', () => {
+    const t = pintTicks([[14, 41], [14.01, 41], [14.03, 41]], 6);
+    expect(t.map((x) => x.pint)).toEqual([1, 2, 3, 4, 5]);
+    t.forEach((x, i) => expect(x.at[0]).toBeCloseTo(14 + 0.005 * (i + 1), 5));
+  });
+  it('dirada le tacche sui percorsi lunghi', () => expect(pintTicks([[9, 41], [12, 41]], 375).length).toBe(7));
+});
+
+describe('ricerca', () => {
+  const all: Place[] = (comuni as unknown as [string, string, number, number][]).map(([name, note, lat, lng]) => ({ name, note, at: [lng, lat] }));
+  it('tutti i comuni sono in Italia', () => expect(all.filter((p) => p.at[0] < 6.5 || p.at[0] > 18.6 || p.at[1] < 35 || p.at[1] > 47.2)).toEqual([]));
+  it.each([['avellino', 'Avellino'], ['forli', 'Forlì'], ['reggio calabria', 'Reggio di Calabria'], ['monteforte irp', 'Monteforte Irpino']])('%s', (q, name) => expect(matchPlaces(all, q)[0]?.name).toBe(name));
+});
+
+describe('orari', () => {
+  const upd = new Date('2026-12-28T18:00Z'), m = (s: string) => +new Date(s) / 6e4;
+  const list: [number, number][] = [[m('2026-12-29T18:30Z'), m('2026-12-30T00:30Z')]];
+  it('aperto', () => expect(openStatus(list, upd, new Date('2026-12-29T23:00Z'))).toEqual({ open: true, until: new Date('2026-12-30T00:30Z') }));
+  it('chiuso', () => expect(openStatus(list, upd, new Date('2026-12-29T12:00Z'))?.open).toBe(false));
+  it('dati vecchi: nessuna risposta', () => expect(openStatus(list, upd, new Date('2027-02-01T12:00Z'))).toBeNull());
 });

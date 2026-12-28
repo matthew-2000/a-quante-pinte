@@ -1,6 +1,8 @@
 // Scarica i locali da OpenStreetMap in public/data/pubs.json.
 // Se Overpass non risponde, riusa i dati già online: hanno la loro data.
+process.env.TZ = 'Europe/Rome'; // gli orari OSM sono in ora locale
 import { mkdir, writeFile } from 'node:fs/promises';
+import OpeningHours from 'opening_hours';
 import { OVERPASS_QUERY, OVERPASS_URLS, toGeoJSON } from '../src/osm.js';
 
 const SITE = process.env.SITE_URL ?? 'https://matthew-2000.github.io/a-quante-pinte/';
@@ -15,12 +17,27 @@ async function fromOverpass() {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = toGeoJSON(await res.json());
         if (!data.features.length) throw new Error('nessun locale');
-        return { updated: new Date().toISOString(), ...data };
+        return { updated: new Date().toISOString(), ...withOpenings(data) };
       } catch (err) { console.warn(`${new URL(url).host}, giro ${round}: ${err.message}`); }
     }
     if (round < 3) await wait(round * 15_000);
   }
   return null;
+}
+
+/** Aperture dei prossimi 8 giorni in minuti Unix, festivi e stagioni compresi. */
+function withOpenings(data) {
+  const from = new Date(), to = new Date(+from + 8 * 864e5);
+  for (const { properties: p, geometry: { coordinates: [lon, lat] } } of data.features) {
+    if (!p.hours) continue;
+    try {
+      const oh = new OpeningHours(p.hours, { lat, lon, address: { country_code: 'it', state: '' } }, { locale: 'it' });
+      const list = oh.getOpenIntervals(from, to);
+      if (list.some(([, , unknown]) => unknown)) continue;
+      p.open = list.map(([a, b]) => [Math.floor(a / 6e4), Math.ceil(b / 6e4)]);
+    } catch { /* orario non valido su OSM: resta il testo originale */ }
+  }
+  return data;
 }
 
 async function fromSite() {

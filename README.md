@@ -6,6 +6,11 @@ Quanto è lontana la prossima Guinness, misurato in pinte. Una spillatura fatta 
 - **Il deserto**: il punto d'Italia più lontano da una spina, isole minori escluse.
 - **Dati onesti**: i locali confermati su OpenStreetMap sono distinti da quelli solo probabili.
 
+- **Ricerca** per comune o indirizzo, percorso con una tacca per pinta, link condivisibile.
+- **Come funziona**: l'algoritmo del deserto passo per passo, sui dati del giorno.
+
+Un link con `#lat,lng` riapre un punto; `#deserto` e `#deserto-tutti` aprono il deserto; `?lang=en` forza l'inglese.
+
 ## Avvio
 
 ```sh
@@ -27,6 +32,6 @@ In GitHub: Settings, Pages, Source: **GitHub Actions**. Il workflow pubblica a o
 
 ## Fonti
 
-Dati © OpenStreetMap contributors (ODbL). Tile [OpenFreeMap](https://openfreemap.org), schema © OpenMapTiles. Percorsi [Valhalla](https://valhalla1.openstreetmap.de) di FOSSGIS. Confini da [openpolis/geojson-italy](https://github.com/openpolis/geojson-italy), semplificati.
+Dati © OpenStreetMap contributors (ODbL). Tile [OpenFreeMap](https://openfreemap.org), schema © OpenMapTiles. Percorsi [Valhalla](https://valhalla1.openstreetmap.de) di FOSSGIS. Confini da [openpolis/geojson-italy](https://github.com/openpolis/geojson-italy), semplificati. Coordinate dei comuni da [opendatasicilia/comuni-italiani](https://github.com/opendatasicilia/comuni-italiani), con 11 valori corretti. Indirizzi: Nominatim. Orari interpretati con [opening_hours.js](https://github.com/opening-hours/opening_hours.js).
 
 Progetto personale, non collegato a Guinness o Diageo.
