@@ -262,7 +262,7 @@ function setMode(next: typeof mode) {
     setData('route', empty); setData('ticks', empty);
     drawPubs(); drawDesert();
   }
-  map.fitBounds([[w, s], [e, n]], { padding: { top: 24, left: 24, right: 24, bottom: 48 }, animate: !calm.matches });
+  map.fitBounds([[w, s], [e, n]], { padding: { top: 24, left: 24, right: 24, bottom: 48 }, animate: !calm.matches, duration: 900 });
   render();
 }
 

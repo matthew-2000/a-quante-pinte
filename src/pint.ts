@@ -10,7 +10,9 @@ export function pintSvg(fill = 1, cls = ''): string {
 }
 
 const MAX = 20;
-export function pintRow(pints: number): string {
+export function pintRow(exact: number): string {
+  // Stesso arrotondamento del numero mostrato: sopra le 10 pinte niente decimali.
+  const pints = exact < 10 ? Math.round(exact * 10) / 10 : Math.round(exact);
   const n = Math.min(MAX, Math.ceil(pints));
   const glasses = Array.from({ length: n }, (_, i) => pintSvg(pints - i)).join('');
   const rest = Math.ceil(pints) - n;
