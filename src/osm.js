@@ -16,6 +16,7 @@ area["ISO3166-1"="IT"][admin_level=2]->.it;
 );
 out tags center;`;
 
+const VENUES = ['bar', 'pub', 'restaurant', 'cafe', 'biergarten'];
 /**
  * I locali che si possono segnalare intorno a un punto. Ci sono anche i cafe:
  * in Italia molti bar sono registrati così. La prima parte dice se il punto è in Italia.
@@ -24,7 +25,7 @@ export const nearbyQuery = (lat, lng, meters) => `[out:json][timeout:15];
 is_in(${lat},${lng})->.a;
 area.a["ISO3166-1"="IT"];
 out ids;
-nwr["amenity"~"^(bar|pub|restaurant|cafe|biergarten)$"](around:${meters},${lat},${lng});
+nwr["amenity"~"^(${VENUES.join('|')})$"](around:${meters},${lat},${lng});
 out tags center;`;
 
 /** @param {any} json */
@@ -38,6 +39,23 @@ export function toPlaces(json) {
     places.push({ osm: `${el.type}/${el.id}`, name: el.tags?.name ?? '', note: address(el.tags ?? {}), lng, lat });
   }
   return { inItaly: elements.some((el) => el.type === 'area'), places };
+}
+
+/**
+ * La stessa domanda per Photon, la riserva quando Overpass è occupato. Conosce solo
+ * i locali con un nome e ne restituisce al massimo 50, dal più vicino.
+ */
+export const photonUrl = (lat, lng, meters) => `https://photon.komoot.io/reverse?${new URLSearchParams([
+  ['lat', lat], ['lon', lng], ['radius', String(meters / 1000)], ['limit', '50'], ...VENUES.map((v) => ['osm_tag', `amenity:${v}`])])}`;
+/** Che cosa c'è vicino, di qualsiasi tipo: basta a sapere la nazione. */
+export const photonCountryUrl = (lat, lng) => `https://photon.komoot.io/reverse?${new URLSearchParams([['lat', lat], ['lon', lng], ['radius', '5'], ['limit', '1']])}`;
+
+/** @param {any} json */
+export function photonPlaces(json) {
+  const type = { N: 'node', W: 'way', R: 'relation' };
+  const italian = (json.features ?? []).filter((f) => f.properties.countrycode === 'IT');
+  return { inItaly: italian.length > 0, places: italian.map(({ properties: p, geometry: { coordinates: [lng, lat] } }) => ({
+    osm: `${type[p.osm_type]}/${p.osm_id}`, name: p.name ?? '', note: [[p.street, p.housenumber].filter(Boolean).join(' '), p.city].filter(Boolean).join(', '), lng, lat })) };
 }
 
 const address = (t) => [[t['addr:street'], t['addr:housenumber']].filter(Boolean).join(' '), t['addr:city']].filter(Boolean).join(', ');

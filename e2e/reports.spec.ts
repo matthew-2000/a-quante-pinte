@@ -141,7 +141,17 @@ test('se il controllo antibot è bloccato lo dice', async ({ page }) => {
   expect(log.sent).toHaveLength(0);
 });
 
-test('senza Overpass niente nome libero, solo riprova', async ({ page }) => {
+test('se Overpass è occupato risponde Photon', async ({ page }) => {
+  await page.route('https://photon.komoot.io/**', (r) => r.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, json: { features: [
+    { properties: { osm_type: 'N', osm_id: 77, name: 'Bar di Riserva', countrycode: 'IT' }, geometry: { coordinates: [12.49, 41.9] } }] } }));
+  await page.goto('./' + ROME);
+  await expect(page.locator('.big')).toBeVisible();
+  await fromCentre(page);
+  await expect(form(page).getByRole('button', { name: /Bar di Riserva/ })).toBeVisible();
+  await expect(form(page).getByRole('button', { name: 'Il locale non è in elenco' })).toBeVisible();
+});
+
+test('senza Overpass né Photon niente nome libero, solo riprova', async ({ page }) => {
   await page.goto('./' + ROME);
   await expect(page.locator('.big')).toBeVisible();
   await fromCentre(page);

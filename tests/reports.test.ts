@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nearbyQuery, toPlaces } from '../src/osm.js';
+import { nearbyQuery, photonPlaces, photonUrl, toPlaces } from '../src/osm.js';
 import { candidatesNear, countable, mergeReports, noDraft, similarName, twinsOf, type Candidate, type Report } from '../src/reports';
 import type { Pub } from '../src/services';
 
@@ -58,6 +58,12 @@ describe('locali vicini', () => {
     expect(twinsOf('Dubliner', list, [12, 42]).map((c) => c.osm)).toEqual(['node/2', 'node/1']);
   });
   it.each([['Caffè Roma', 'caffe  ROMA', true], ['Bar Sport', 'Bar Italia', false], ['Irish Pub', 'The Irish', false], ['O’Malley', 'Pub O’Malley', true], ['', 'Bar', false]])('%s / %s', (a, b, same) => expect(similarName(a as string, b as string)).toBe(same));
+  it('legge la risposta di Photon e tiene solo l’Italia', () => {
+    expect(photonUrl(41.9, 12.49, 300)).toMatch(/radius=0\.3&limit=50&osm_tag=amenity%3Abar&/);
+    const f = (countrycode: string, osm_type: string) => ({ properties: { countrycode, osm_type, osm_id: 5, name: 'X', street: 'Via Roma', city: 'Roma' }, geometry: { coordinates: [12, 42] } });
+    expect(photonPlaces({ features: [f('IT', 'W'), f('FR', 'N')] })).toEqual({ inItaly: true, places: [{ osm: 'way/5', name: 'X', note: 'Via Roma, Roma', lng: 12, lat: 42 }] });
+    expect(photonPlaces({ features: [f('FR', 'N')] })).toEqual({ inItaly: false, places: [] });
+  });
   it('legge la risposta di Overpass', () => {
     expect(nearbyQuery(41.9, 12.49, 300)).toContain('(around:300,41.9,12.49)');
     expect(toPlaces({ elements: [{ type: 'area', id: 3600365331 }, { type: 'node', id: 1, lat: 42, lon: 12, tags: { amenity: 'bar', name: 'X', 'addr:street': 'Via Roma' } }, { type: 'way', id: 2, center: { lat: 42, lon: 12 } }] }))

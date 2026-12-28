@@ -1,6 +1,6 @@
 import type { FeatureCollection, Point } from 'geojson';
 import { DETOUR, PINT_SECONDS, WALK_KMH, decodePolyline, estimatedIsochrones, metersToPints, nearest, secondsToPints, type LngLat } from './geo';
-import { OVERPASS_QUERY, OVERPASS_URLS, nearbyQuery, toGeoJSON, toPlaces } from './osm.js';
+import { OVERPASS_QUERY, OVERPASS_URLS, nearbyQuery, photonCountryUrl, photonPlaces, photonUrl, toGeoJSON, toPlaces } from './osm.js';
 import { NEARBY_METERS, plain, type Candidate, type Report, type Reports } from './reports';
 
 export interface Pub {
@@ -51,9 +51,9 @@ export async function loadPubs(): Promise<{ pubs: Pub[]; updated: Date }> {
   return parse(live);
 }
 
-async function overpass<T>(data: string, read: (json: any) => T, wait: number): Promise<T> {
+async function overpass<T>(data: string, read: (json: any) => T, wait: number, urls = OVERPASS_URLS): Promise<T> {
   let last: unknown;
-  for (const url of OVERPASS_URLS) {
+  for (const url of urls) {
     try {
       const res = await fetch(url, { method: 'POST', body: new URLSearchParams({ data }), signal: AbortSignal.timeout(wait) });
       if (!res.ok) throw new Error(`Overpass ${res.status}`);
@@ -65,8 +65,17 @@ async function overpass<T>(data: string, read: (json: any) => T, wait: number): 
 const queryOverpass = () => overpass(OVERPASS_QUERY, toGeoJSON, 60_000);
 
 /** Bar, pub e ristoranti OSM intorno a un punto, e se il punto è in Italia. */
-export const nearbyPlaces = ([lng, lat]: LngLat): Promise<{ inItaly: boolean; places: Candidate[] }> =>
-  overpass(nearbyQuery(round(lat), round(lng), NEARBY_METERS), toPlaces, 20_000);
+export async function nearbyPlaces(at: LngLat): Promise<{ inItaly: boolean; places: Candidate[] }> {
+  const [lng, lat] = at.map(round);
+  try { return await overpass(nearbyQuery(lat, lng, NEARBY_METERS), toPlaces, 7000, OVERPASS_URLS.slice(0, 1)); } catch { /* occupato: si prova Photon */ }
+  const photon = async (url: string) => {
+    const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    if (!res.ok) throw new Error(`Photon ${res.status}`);
+    return photonPlaces(await res.json());
+  };
+  const found = await photon(photonUrl(lat, lng, NEARBY_METERS));
+  return found.inItaly ? found : { inItaly: (await photon(photonCountryUrl(lat, lng))).inItaly, places: [] };
+}
 
 async function valhalla(path: string, body: unknown, signal: AbortSignal) {
   const res = await fetch(`${VALHALLA}/${path}?json=${encodeURIComponent(JSON.stringify(body))}`, {

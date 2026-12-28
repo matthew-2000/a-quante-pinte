@@ -35,7 +35,7 @@ Molti locali servono Guinness, magari solo in lattina, ma su OpenStreetMap non r
 
 Le tabelle sono nello schema `private`, che l'API non espone, con RLS attiva e nessun accesso. Le due funzioni pubbliche sono semplici passaggi verso quelle private.
 
-I locali vicini arrivano da Overpass. Il nome libero si può scrivere solo quando Overpass ha risposto: se il servizio è fuori uso si può solo riprovare. Sono inclusi anche i `cafe`, perché in Italia molti bar sono registrati così.
+I locali vicini arrivano da Overpass; se non risponde in 7 secondi, da Photon, che conosce solo quelli con un nome. Il nome libero si può scrivere solo quando uno dei due ha risposto: altrimenti si può solo riprovare. Sono inclusi anche i `cafe`, perché in Italia molti bar sono registrati così.
 
 ## Privacy
 
@@ -51,5 +51,5 @@ Dashboard, Table Editor, schema `private`:
 ## Limiti noti
 
 - Il database non può verificare che un ID OSM corrisponda al nome inviato. Vale il primo nome ricevuto; per i locali già in `pubs.json` il sito usa sempre quello di OSM.
-- I confini controllati dal database sono un rettangolo intorno all'Italia. Il sito verifica con Overpass che il punto sia in Italia.
+- I confini controllati dal database sono un rettangolo intorno all'Italia. Il sito verifica con Overpass o Photon che il punto sia in Italia.
 - La pausa per inattività del piano gratuito non si può escludere: vedi il README.

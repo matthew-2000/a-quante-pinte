@@ -54,7 +54,7 @@ Nel codice c'è solo la chiave pubblica di Supabase (`.env`). `service_role` e l
 
 ## Fonti
 
-Dati © OpenStreetMap contributors (ODbL), con le segnalazioni dei visitatori sotto la stessa licenza. Tile [OpenFreeMap](https://openfreemap.org), schema © OpenMapTiles. Percorsi [Valhalla](https://valhalla1.openstreetmap.de) di FOSSGIS. Confini da [openpolis/geojson-italy](https://github.com/openpolis/geojson-italy), semplificati. Coordinate dei comuni da [opendatasicilia/comuni-italiani](https://github.com/opendatasicilia/comuni-italiani), con 11 valori corretti. Indirizzi: Nominatim. Orari interpretati con [opening_hours.js](https://github.com/opening-hours/opening_hours.js).
+Dati © OpenStreetMap contributors (ODbL), con le segnalazioni dei visitatori sotto la stessa licenza. Tile [OpenFreeMap](https://openfreemap.org), schema © OpenMapTiles. Percorsi [Valhalla](https://valhalla1.openstreetmap.de) di FOSSGIS. Confini da [openpolis/geojson-italy](https://github.com/openpolis/geojson-italy), semplificati. Coordinate dei comuni da [opendatasicilia/comuni-italiani](https://github.com/opendatasicilia/comuni-italiani), con 11 valori corretti. Indirizzi: Nominatim. Locali vicini a una segnalazione: Overpass, con [Photon](https://photon.komoot.io) di riserva. Orari interpretati con [opening_hours.js](https://github.com/opening-hours/opening_hours.js).
 
 ## Licenza
 
