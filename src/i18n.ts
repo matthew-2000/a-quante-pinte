@@ -27,7 +27,7 @@ const it = {
   data: (c: number, p: number, d: string) => `${c} locali confermati e ${p} probabili. Dati OpenStreetMap del ${d}.`,
   about: 'Dati, privacy e marchi',
   aboutText: 'I locali vengono da OpenStreetMap: se manca un tag, manca anche qui. Quando scegli un punto, le coordinate arrotondate vanno al servizio di percorsi Valhalla di FOSSGIS; il sito non le salva. Progetto personale, non collegato a Guinness né a Diageo. Sono pinte di strada: se bevi, non guidare.',
-  scale: (n: string) => `${n} di cammino`, map: 'Mappa', you: 'Punto di partenza', desertMark: 'Deserto della Guinness', other: 'English',
+  you: 'Punto di partenza', desertMark: 'Deserto della Guinness', other: 'English',
 };
 const en: typeof it = {
   title: 'How many pints?',
@@ -58,7 +58,7 @@ const en: typeof it = {
   data: (c, p, d) => `${c} confirmed places and ${p} likely ones. OpenStreetMap data from ${d}.`,
   about: 'Data, privacy and trademarks',
   aboutText: 'Places come from OpenStreetMap: if a tag is missing there, it is missing here. When you pick a point, its rounded coordinates go to the FOSSGIS Valhalla routing service; this site does not store them. A personal project, not affiliated with Guinness or Diageo. These are pints of road: if you drink, do not drive.',
-  scale: (n) => `${n} on foot`, map: 'Map', you: 'Starting point', desertMark: 'Guinness desert', other: 'Italiano',
+  you: 'Starting point', desertMark: 'Guinness desert', other: 'Italiano',
 };
 export type Lang = 'it' | 'en';
 export const strings = { it, en };

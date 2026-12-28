@@ -71,7 +71,7 @@ class PintScale implements IControl {
     const base = 10 ** Math.floor(Math.log10(max));
     const nice = [5, 2, 1].map((k) => k * base).find((v) => v <= max)!;
     this.box.style.width = `${(110 * nice) / max}px`;
-    this.box.textContent = t().scale(`${num(nice, 3)} ${nice === 1 ? t().pint : t().pints}`);
+    this.box.textContent = `${num(nice, 3)} ${nice === 1 ? t().pint : t().pints}`;
   };
 }
 const scale = new PintScale();
@@ -187,7 +187,7 @@ function setMode(next: typeof mode) {
     originMark?.remove(); setData('iso', empty);
     drawDesert();
   }
-  map.fitBounds([[w, s], [e, n]], { padding: 24, animate: !calm.matches });
+  map.fitBounds([[w, s], [e, n]], { padding: { top: 24, left: 24, right: 24, bottom: 48 }, animate: !calm.matches });
   render();
 }
 
@@ -250,7 +250,7 @@ async function boot() {
     await ready;
     drawPubs(); render();
     map.resize();
-    map.fitBounds([[w, s], [e, n]], { padding: 24, animate: false });
+    map.fitBounds([[w, s], [e, n]], { padding: { top: 24, left: 24, right: 24, bottom: 48 }, animate: false });
     loader.hidden = true;
   } catch (err) {
     console.error(err);
