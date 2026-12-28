@@ -1,8 +1,8 @@
 import { AttributionControl, Map as GLMap, Marker, NavigationControl, Popup, setWorkerUrl, type GeoJSONSource, type IControl, type PointLike } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import type { FeatureCollection, MultiPolygon } from 'geojson';
-import { el, html, link } from './dom';
-import { editUrl, hoursText, num, t } from './format';
+import { el, html } from './dom';
+import { num, t } from './format';
 import { bounds, haversine, metersToPints, type LngLat } from './geo';
 import italiaJson from './italia.json';
 import type { Pub } from './services';
@@ -61,8 +61,8 @@ export function startMap(): Promise<void> {
     map.addLayer({ id: 'tick-n', type: 'symbol', source: 'ticks', layout: { 'text-field': ['to-string', ['get', 'pint']], 'text-font': ['Noto Sans Bold'], 'text-size': 10, 'text-allow-overlap': true }, paint: { 'text-color': C.foam } });
     map.addLayer({ id: 'pubs', type: 'circle', source: 'pubs', paint: {
       'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 3, 10, 5, 15, 9],
-      'circle-color': ['case', ['get', 'confirmed'], C.foam, C.well],
-      'circle-stroke-color': C.gold, 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 5, 1.2, 15, 2.5] } });
+      'circle-color': ['case', ['get', 'gone'], C.ruby, ['get', 'confirmed'], C.foam, C.well],
+      'circle-stroke-color': ['case', ['get', 'gone'], C.well, C.gold], 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 5, 1.2, 15, 2.5] } });
     map.on('mouseenter', 'pubs', () => (map.getCanvas().style.cursor = 'pointer'));
     map.on('mouseleave', 'pubs', () => (map.getCanvas().style.cursor = ''));
     done();
@@ -83,27 +83,32 @@ export function marker(cls: string, markup: string, label: string, at: LngLat, a
 }
 
 export const setData = (id: string, g: FeatureCollection) => (map.getSource(id) as GeoJSONSource).setData(g);
+/** I locali che contano, sopra quelli che forse non ci sono più. */
 export function drawPubs() {
-  setData('pubs', { type: 'FeatureCollection', features: activePubs().map((p) => ({
-    type: 'Feature', geometry: { type: 'Point', coordinates: [p.lng, p.lat] }, properties: { osm: p.osm, confirmed: p.confirmed } })) });
+  const gone = state.data?.pubs.filter((p) => p.gone) ?? [];
+  setData('pubs', { type: 'FeatureCollection', features: [...gone, ...activePubs()].map((p) => ({
+    type: 'Feature', geometry: { type: 'Point', coordinates: [p.lng, p.lat] }, properties: { key: p.key, confirmed: p.confirmed, gone: p.gone } })) });
 }
 
 /** Il locale sotto il dito, con un po' di margine. */
 export function pubAt({ x, y }: { x: number; y: number }): Pub | undefined {
   const r = 8, box: [PointLike, PointLike] = [[x - r, y - r], [x + r, y + r]];
   const hit = map.queryRenderedFeatures(box, { layers: ['pubs'] })[0];
-  return hit && state.data?.pubs.find((p) => p.osm === hit.properties.osm);
+  return hit && state.data?.pubs.find((p) => p.key === hit.properties.key);
 }
 
 let popup: Popup | null = null;
 export const closePopup = () => popup?.remove();
 
-export function showPub(p: Pub) {
-  const body = el('div', {}, el('strong', {}, p.name || t().noname), el('p', {}, p.confirmed ? t().confirmed : t().probable));
-  if (p.address) body.append(el('p', {}, p.address));
-  const hours = hoursText(p);
-  if (hours) body.append(el('p', {}, hours));
-  body.append(link(editUrl(p), t().fix));
+export function openPopup(at: LngLat, body: HTMLElement) {
   closePopup();
-  popup = new Popup({ maxWidth: '260px' }).setLngLat([p.lng, p.lat]).setDOMContent(body).addTo(map);
+  popup = new Popup({ maxWidth: '270px' }).setLngLat(at).setDOMContent(body).addTo(map);
+  // La scheda deve stare tutta nella mappa: sul telefono i pulsanti finirebbero fuori.
+  const a = popup.getElement().getBoundingClientRect(), b = map.getContainer().getBoundingClientRect(), gap = 8;
+  const over = (lo: number, hi: number, from: number, to: number) => (lo < from + gap ? lo - from - gap : Math.max(0, hi - to + gap));
+  const [x, y] = [over(a.left, a.right, b.left, b.right), over(a.top, a.bottom, b.top, b.bottom)];
+  if (x || y) map.panBy([x, y], { animate: !calm.matches, duration: 300 });
 }
+
+/** Avvicina la mappa a un punto, se è troppo lontana per distinguere i locali. */
+export const approach = (at: LngLat) => map.easeTo({ center: at, zoom: Math.max(map.getZoom(), 16.5), animate: !calm.matches, duration: 900 });

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Privacy, How many pints?</title>
+  <meta name="description" content="What data How many pints? uses, where it goes and for how long.">
+  <meta name="theme-color" content="#f3e3c3">
+  <link rel="alternate" hreflang="it" href="https://matthew-2000.github.io/a-quante-pinte/privacy.html">
+  <link rel="alternate" hreflang="en" href="https://matthew-2000.github.io/a-quante-pinte/privacy-policy.html">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+</head>
+<body>
+  <header>
+    <nav><a href="./?lang=en">Back to the map</a><a href="./privacy.html" lang="it">Italiano</a></nav>
+    <h1>Privacy</h1>
+  </header>
+  <main>
+    <p>This site is a personal project by <a href="https://matthew-2000.github.io/">Matteo Ercolino</a>. It has no accounts, no ads and no visitor statistics. It does not ask for a name or an email address.</p>
+
+    <h2>If you look at the map</h2>
+    <p>Your browser saves the language you chose and, sometimes, a copy of the places. They stay on your device. Your location is used only if you ask for it with the button, and the site does not record it as yours. It reaches the database only if you choose it as the position of a place you add by hand.</p>
+    <p>To work, the site contacts other services. Like any site you visit, they see your IP address:</p>
+    <ul>
+      <li><strong>GitHub Pages</strong> hosts the site.</li>
+      <li><strong>OpenFreeMap</strong> provides the maps of the area you view.</li>
+      <li><strong>Supabase</strong> provides the latest reports.</li>
+      <li><strong>FOSSGIS Valhalla</strong> computes routes and receives your starting point, rounded to about 10 metres.</li>
+      <li><strong>OpenStreetMap’s Nominatim</strong> receives the addresses you search for.</li>
+      <li><strong>Overpass</strong>, or <strong>Komoot’s Photon</strong> if the first does not respond, receives the point you report from, rounded to about 10 metres, to find nearby places. If the nightly copy of the data is missing, Overpass also provides the places.</li>
+    </ul>
+
+    <h2>If you send a report</h2>
+    <p>Your first report creates a random code, which tells your device apart from others without saying who you are. It is used to count one report per place, to let you edit it, and to stop at 10 reports a day.</p>
+    <p>The database, on Supabase servers in Frankfurt, keeps:</p>
+    <ul>
+      <li>the place: name, position and OpenStreetMap ID, if any. If you add it by hand, the position is the point you chose on the map;</li>
+      <li>what you reported, the random code and the dates it was sent.</li>
+    </ul>
+    <p>Supabase records your IP address and browser type when the code is created. The site deletes them from the database as soon as the report arrives; an automatic clean-up repeats the check every hour. Supabase may keep them longer in its own technical logs.</p>
+    <p>On your first report, and if the code is lost, <strong>Cloudflare Turnstile</strong> checks that you are not a bot. It receives your IP address and some information about your browser, under <a href="https://www.cloudflare.com/turnstile-privacy-policy/">its own policy</a>.</p>
+    <p>Your browser keeps the code and a note of your reports, so that they can be shown already filled in.</p>
+
+    <h2>What is public</h2>
+    <p>For each place: name, position, number of reports by type and the day of the last confirmation. The random code is never public. Contributions are under the <a href="https://opendatacommons.org/licenses/odbl/">ODbL</a> licence, so others can reuse them. Do not write personal data in the name of a place.</p>
+
+    <h2>For how long</h2>
+    <p>Reports stay for as long as the project exists, together with the code that sent them. A code with no reports disappears after about 30 days. The times used for the daily limit disappear after about two days.</p>
+    <p>If you clear this site’s data from your browser, I can no longer link you to your reports, and you can no longer edit them.</p>
+
+    <h2>Questions and requests</h2>
+    <p>To have something corrected or deleted, open an <a href="https://github.com/matthew-2000/a-quante-pinte/issues">issue on GitHub</a>. It is public: do not write personal data there.</p>
+  </main>
+  <script type="module" src="/src/page.ts"></script>
+</body>
+</html>

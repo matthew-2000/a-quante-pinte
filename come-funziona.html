@@ -38,22 +38,27 @@
     </div>
     <h2>Quanto fidarsi dei dati</h2>
     <p id="today"></p>
-    <p>I locali vengono da OpenStreetMap, dove il tag <code>brewery</code> indica le birre servite. Chiamo “confermati” solo quelli in cui il tag cita la Guinness. I “probabili” sono pub con cucina irlandese o un nome che lo suggerisce.</p>
+    <p>I locali vengono da due fonti, che la mappa tiene separate: OpenStreetMap e le segnalazioni dei visitatori.</p>
+    <p>Su OpenStreetMap il tag <code>brewery</code> indica le birre servite. Chiamo “confermati” solo i locali in cui il tag cita la Guinness. I “probabili” sono pub con cucina irlandese o un nome che lo suggerisce. Il tag non dice se è alla spina, in lattina o in bottiglia, quindi il servizio risulta “non indicato”.</p>
+    <h3>Le segnalazioni</h3>
+    <p>Chiunque può segnalare un locale, senza account e senza che nessuno approvi. Una segnalazione vale come “probabile”, due o più come “confermato”. Un locale esce dai calcoli quando, negli ultimi 12 mesi, almeno due segnalazioni dicono che non c’è più e sono più di quelle positive. Dopo 12 mesi senza conferme scrivo “Da riverificare”.</p>
     <ul>
       <li><strong>Un vuoto sulla mappa può essere un vuoto nei dati.</strong> Se in una zona nessuno compila il tag, sembra un deserto anche se la birra c’è.</li>
-      <li><strong>I probabili possono essere sbagliati.</strong> Un nome irlandese non garantisce una spina di Guinness.</li>
+      <li><strong>I probabili possono essere sbagliati.</strong> Un nome irlandese non garantisce una Guinness.</li>
+      <li><strong>Due segnalazioni possono venire dalla stessa persona.</strong> Senza account riconosco solo il dispositivo: chi ne usa due, o cancella i dati del browser, conta due volte. Un controllo contro i bot e un massimo di 10 invii al giorno limitano gli abusi, non li escludono.</li>
+      <li><strong>Nessuno controlla prima della pubblicazione.</strong> Una segnalazione può essere sbagliata o falsa finché altri visitatori non la correggono.</li>
       <li><strong>I confini tagliano la realtà.</strong> Un pub appena oltre frontiera, in Francia o in Slovenia, non viene contato.</li>
       <li><strong>Il deserto si misura in linea d’aria.</strong> Dalla Sardegna, per esempio, la linea può attraversare il mare.</li>
       <li><strong>Le isole minori sono escluse.</strong> I confini sono anche semplificati, quindi il punto esatto è indicativo.</li>
     </ul>
-    <p>Conosci un locale che manca? Aggiungi <code>brewery=Guinness</code> su <a href="https://www.openstreetmap.org">OpenStreetMap</a>: la mappa si aggiorna ogni notte.</p>
+    <p>Conosci un locale che manca? Segnalalo <a href="./?lang=it">sulla mappa</a>: compare subito. Se hai un account, aggiungi anche <code>brewery=Guinness</code> su <a href="https://www.openstreetmap.org">OpenStreetMap</a>: quei dati si aggiornano ogni notte.</p>
 
     <h2>I percorsi a piedi</h2>
     <p>Per il locale più vicino la linea d’aria non basta: un fiume o una ferrovia cambiano la risposta. Prendo i sei locali più vicini in linea d’aria, calcolo i tempi a piedi con <a href="https://github.com/valhalla/valhalla">Valhalla</a> e tengo il più veloce. Oltre i 20 km mostro una stima: linea d’aria più il 30%.</p>
 
     <h2>Con cosa è fatto</h2>
-    <p>TypeScript e MapLibre, senza server. Ogni notte una GitHub Action scarica i locali e ricostruisce il sito. Mappe OpenFreeMap, percorsi FOSSGIS, indirizzi Nominatim, comuni da <a href="https://github.com/opendatasicilia/comuni-italiani">opendatasicilia</a>, confini da <a href="https://github.com/openpolis/geojson-italy">openpolis</a>. Il codice è su <a href="https://github.com/matthew-2000/a-quante-pinte">GitHub</a>.</p>
-    <p>Un progetto personale di <a href="https://matthew-2000.github.io/it/">Matteo Ercolino</a>, non collegato a Guinness o Diageo.</p>
+    <p>TypeScript e MapLibre. Ogni notte una GitHub Action scarica i locali e ricostruisce il sito. Le segnalazioni stanno in un database Supabase; se non risponde, il sito usa la copia dell’ultima notte. Mappe OpenFreeMap, percorsi FOSSGIS, indirizzi Nominatim, comuni da <a href="https://github.com/opendatasicilia/comuni-italiani">opendatasicilia</a>, confini da <a href="https://github.com/openpolis/geojson-italy">openpolis</a>. Il codice è su <a href="https://github.com/matthew-2000/a-quante-pinte">GitHub</a>.</p>
+    <p>Un progetto personale di <a href="https://matthew-2000.github.io/it/">Matteo Ercolino</a>, non collegato a Guinness o Diageo. <a href="./privacy.html">Privacy</a>.</p>
   </main>
   <script type="module" src="/src/how.ts"></script>
 </body>

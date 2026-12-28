@@ -3,3 +3,6 @@ dist
 public/data/pubs.json
 test-results
 playwright-report
+.env.local
+dist-e2e
+public/data/reports.json

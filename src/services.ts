@@ -1,21 +1,43 @@
 import type { FeatureCollection, Point } from 'geojson';
 import { DETOUR, PINT_SECONDS, WALK_KMH, decodePolyline, estimatedIsochrones, metersToPints, nearest, secondsToPints, type LngLat } from './geo';
-import { OVERPASS_QUERY, OVERPASS_URLS, toGeoJSON } from './osm.js';
+import { OVERPASS_QUERY, OVERPASS_URLS, nearbyQuery, photonCountryUrl, photonPlaces, photonUrl, toGeoJSON, toPlaces } from './osm.js';
+import { NEARBY_METERS, plain, type Candidate, type Report, type Reports } from './reports';
 
-export interface Pub { lng: number; lat: number; osm: string; name: string; confirmed: boolean; address: string; hours: string; open?: [number, number][] }
-export interface Dataset { pubs: Pub[]; updated: Date }
+export interface Pub {
+  lng: number; lat: number; name: string; address: string; hours: string; open?: [number, number][];
+  /** Identifica il locale nel sito: l'ID OSM oppure place/ID per quelli scritti a mano. */
+  key: string;
+  /** node/123, oppure vuoto se il locale non è su OSM. */
+  osm: string;
+  /** È tra i locali che OSM collega alla Guinness, e se il tag brewery la cita. */
+  listed: boolean; tagged: boolean;
+  /** Il verdetto per i calcoli, da entrambe le fonti. */
+  confirmed: boolean; gone: boolean;
+  report?: Report;
+}
+export interface Dataset {
+  /** I locali OSM e le segnalazioni, separati; pubs li contiene uniti. */
+  osm: Pub[]; reports: Reports | null; pubs: Pub[];
+  updated: Date;
+  /** null finché Supabase non ha risposto, false se non risponde. */
+  live: boolean | null;
+}
 
 const VALHALLA = 'https://valhalla1.openstreetmap.de';
 const CACHE_KEY = 'aqp-pubs-v1';
 const DAY = 864e5;
 
-const parse = (g: FeatureCollection<Point> & { updated: string }): Dataset => ({
+type Osm = Pick<Pub, 'osm' | 'name' | 'confirmed' | 'address' | 'hours' | 'open'>;
+const parse = (g: FeatureCollection<Point> & { updated: string }) => ({
   updated: new Date(g.updated),
-  pubs: g.features.map((f) => ({ lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1], ...(f.properties as Omit<Pub, 'lng' | 'lat'>) })),
+  pubs: g.features.map((f): Pub => {
+    const p = f.properties as Osm;
+    return { ...p, lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1], key: p.osm, listed: true, tagged: p.confirmed, gone: false };
+  }),
 });
 
 /** Prima lo snapshot notturno, poi la copia locale, infine Overpass dal vivo. */
-export async function loadPubs(): Promise<Dataset> {
+export async function loadPubs(): Promise<{ pubs: Pub[]; updated: Date }> {
   try {
     const res = await fetch(`${import.meta.env.BASE_URL}data/pubs.json`);
     if (res.ok) return parse(await res.json());
@@ -29,16 +51,30 @@ export async function loadPubs(): Promise<Dataset> {
   return parse(live);
 }
 
-async function queryOverpass() {
+async function overpass<T>(data: string, read: (json: any) => T, wait: number, urls = OVERPASS_URLS): Promise<T> {
   let last: unknown;
-  for (const url of OVERPASS_URLS) {
+  for (const url of urls) {
     try {
-      const res = await fetch(url, { method: 'POST', body: new URLSearchParams({ data: OVERPASS_QUERY }), signal: AbortSignal.timeout(60_000) });
+      const res = await fetch(url, { method: 'POST', body: new URLSearchParams({ data }), signal: AbortSignal.timeout(wait) });
       if (!res.ok) throw new Error(`Overpass ${res.status}`);
-      return toGeoJSON(await res.json());
+      return read(await res.json());
     } catch (err) { last = err; }
   }
   throw last;
+}
+const queryOverpass = () => overpass(OVERPASS_QUERY, toGeoJSON, 60_000);
+
+/** Bar, pub e ristoranti OSM intorno a un punto, e se il punto è in Italia. */
+export async function nearbyPlaces(at: LngLat): Promise<{ inItaly: boolean; places: Candidate[] }> {
+  const [lng, lat] = at.map(round);
+  try { return await overpass(nearbyQuery(lat, lng, NEARBY_METERS), toPlaces, 7000, OVERPASS_URLS.slice(0, 1)); } catch { /* occupato: si prova Photon */ }
+  const photon = async (url: string) => {
+    const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    if (!res.ok) throw new Error(`Photon ${res.status}`);
+    return photonPlaces(await res.json());
+  };
+  const found = await photon(photonUrl(lat, lng, NEARBY_METERS));
+  return found.inItaly ? found : { inItaly: (await photon(photonCountryUrl(lat, lng))).inItaly, places: [] };
 }
 
 async function valhalla(path: string, body: unknown, signal: AbortSignal) {
@@ -106,8 +142,6 @@ let comuni: Promise<Place[]> | null = null;
 /** I comuni italiani, dal più popoloso. Si scaricano solo quando servono. */
 export const loadComuni = () => (comuni ??= import('./comuni.json').then((m) =>
   (m.default as unknown as [string, string, number, number][]).map(([name, note, lat, lng]) => ({ name, note, at: [lng, lat] as LngLat }))));
-
-const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/gi, ' ').trim().toLowerCase();
 
 export function matchPlaces(all: Place[], query: string, n = 5): Place[] {
   const q = plain(query);

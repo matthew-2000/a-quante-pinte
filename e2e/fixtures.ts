@@ -46,6 +46,36 @@ export async function mock(page: Page) {
   await page.route((url) => url.hostname !== 'localhost', (r) => r.abort());
   await page.route('**/data/pubs.json', (r) => r.fulfill({ json: PUBS }));
   await page.route('https://valhalla1.openstreetmap.de/**', valhalla);
+  await page.route('**/data/reports.json', (r) => r.fulfill({ json: { updated: '2026-12-01T03:00:00Z', places: [] } }));
+  await page.route('https://supabase.test/rest/v1/rpc/places_summary', (r) => r.fulfill({ headers: CORS, json: { updated: new Date().toISOString(), places: [] } }));
+}
+
+const CORS = { 'Access-Control-Allow-Origin': '*' };
+type Row = Record<string, unknown>;
+export const row = (more: Row): Row => ({ id: 1, osm: null, name: 'Bar', lng: 12.49, lat: 41.9, n: 1, draft: 0, can: 1, bottle: 0, gone: 0, status: 'unverified', last: '2026-12-20', stale: false, ...more });
+export const serve = (page: Page, places: Row[]) =>
+  page.route('https://supabase.test/rest/v1/rpc/places_summary', (r) => r.fulfill({ headers: CORS, json: { updated: new Date().toISOString(), places } }));
+
+/** Overpass con due bar vicini al centro di Roma, Turnstile sempre d'accordo, Supabase che annota gli invii. */
+export async function mockReporting(page: Page, answer: (args: Row) => { status?: number; json: unknown }) {
+  const log = { signups: [] as Row[], sent: [] as Row[] };
+  await page.route('https://overpass-api.de/**', (r) => r.fulfill({ headers: CORS, json: { elements: [
+    { type: 'area', id: 1 },
+    { type: 'node', id: 901, lat: 41.9001, lon: 12.49, tags: { name: 'Bar <b>Sport</b>', 'addr:street': 'Via Roma' } },
+    { type: 'way', id: 902, center: { lat: 41.9009, lon: 12.491 }, tags: { name: 'Caffè Centrale' } },
+  ] } }));
+  await page.route('https://challenges.cloudflare.com/**', (r) => r.fulfill({ contentType: 'text/javascript', body: `window.turnstile = { render: (b, o) => { setTimeout(() => o.callback('gettone'), 20); return 'w'; }, remove() {} };` }));
+  await page.route('https://supabase.test/auth/v1/signup**', (r) => {
+    log.signups.push(r.request().postDataJSON());
+    const user = { id: '00000000-0000-4000-8000-000000000001', aud: 'authenticated', role: 'authenticated', is_anonymous: true, app_metadata: {}, user_metadata: {}, created_at: '2026-12-28T00:00:00Z' };
+    return r.fulfill({ headers: CORS, json: { access_token: 'e30.e30.x', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: 'r', user } });
+  });
+  await page.route('https://supabase.test/rest/v1/rpc/report_place', (r) => {
+    const args = r.request().postDataJSON();
+    log.sent.push(args);
+    return r.fulfill({ headers: CORS, ...answer(args) });
+  });
+  return log;
 }
 
 /** Ogni test parte con i servizi simulati e fallisce se la pagina lancia un errore. */

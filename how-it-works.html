@@ -23,7 +23,7 @@
     <p>A proper pour takes 119.5 seconds. At 5 km/h, that is about 166 metres of walking. That distance is one pint of road, and the whole site is measured in it.</p>
 
     <h2>The problem</h2>
-    <p>I want the point in Italy farthest from any place that pours it. This is the largest empty circle problem: the biggest circle you can draw without touching a pub, with its centre inside the border.</p>
+    <p>I want the point in Italy farthest from any place that serves it. This is the largest empty circle problem: the biggest circle you can draw without touching a pub, with its centre inside the border.</p>
     <p>I could measure the distance on a very fine grid, but that takes millions of points. Almost all would be wasted: from the centre of Milan, I already know the desert is not there.</p>
 
     <h2>The idea that skips the wasted work</h2>
@@ -38,22 +38,27 @@
     </div>
     <h2>How far to trust the data</h2>
     <p id="today"></p>
-    <p>Places come from OpenStreetMap, where the <code>brewery</code> tag lists the beers served. I call a place “confirmed” only if that tag mentions Guinness. The “likely” ones are pubs with Irish cuisine or a name that suggests it.</p>
+    <p>Places come from two sources, which the map keeps separate: OpenStreetMap and visitors’ reports.</p>
+    <p>On OpenStreetMap, the <code>brewery</code> tag lists the beers served. I call a place “confirmed” only if that tag mentions Guinness. The “likely” ones are pubs with Irish cuisine or a name that suggests it. The tag does not say whether it is draught, canned or bottled, so the service is shown as “not specified”.</p>
+    <h3>Reports</h3>
+    <p>Anyone can report a place, with no account and no approval step. One report counts as “likely”, two or more as “confirmed”. A place leaves the calculations when, in the last 12 months, at least two reports say it is gone and they outnumber the positive ones. After 12 months without a confirmation I write “Needs checking”.</p>
     <ul>
       <li><strong>A gap on the map can be a gap in the data.</strong> If nobody fills in the tag in an area, it looks like a desert even when the beer is there.</li>
-      <li><strong>Likely places can be wrong.</strong> An Irish name does not guarantee a Guinness tap.</li>
+      <li><strong>Likely places can be wrong.</strong> An Irish name does not guarantee a Guinness.</li>
+      <li><strong>Two reports can come from the same person.</strong> Without accounts I only recognise the device: someone who uses two, or clears their browser data, counts twice. A bot check and a limit of 10 reports a day reduce abuse, but do not rule it out.</li>
+      <li><strong>Nobody checks before publication.</strong> A report can be wrong or false until other visitors correct it.</li>
       <li><strong>Borders cut through reality.</strong> A pub just across the border, in France or Slovenia, is not counted.</li>
       <li><strong>The desert is measured in a straight line.</strong> From Sardinia, for example, that line can cross the sea.</li>
       <li><strong>Smaller islands are excluded.</strong> The borders are simplified too, so the exact point is indicative.</li>
     </ul>
-    <p>Know a place that is missing? Add <code>brewery=Guinness</code> on <a href="https://www.openstreetmap.org">OpenStreetMap</a>: the map updates every night.</p>
+    <p>Know a place that is missing? Report it <a href="./?lang=en">on the map</a>: it shows up straight away. If you have an account, also add <code>brewery=Guinness</code> on <a href="https://www.openstreetmap.org">OpenStreetMap</a>: that data updates every night.</p>
 
     <h2>Walking routes</h2>
     <p>For the nearest place, a straight line is not enough: a river or a railway changes the answer. I take the six closest places in a straight line, compute walking times with <a href="https://github.com/valhalla/valhalla">Valhalla</a>, and keep the fastest. Beyond 20 km I show an estimate: the straight line plus 30%.</p>
 
     <h2>What it is made of</h2>
-    <p>TypeScript and MapLibre, with no server. Every night a GitHub Action downloads the places and rebuilds the site. Maps by OpenFreeMap, routes by FOSSGIS, addresses by Nominatim, towns from <a href="https://github.com/opendatasicilia/comuni-italiani">opendatasicilia</a>, borders from <a href="https://github.com/openpolis/geojson-italy">openpolis</a>. The code is on <a href="https://github.com/matthew-2000/a-quante-pinte">GitHub</a>.</p>
-    <p>A personal project by <a href="https://matthew-2000.github.io/">Matteo Ercolino</a>, not affiliated with Guinness or Diageo.</p>
+    <p>TypeScript and MapLibre. Every night a GitHub Action downloads the places and rebuilds the site. Reports live in a Supabase database; if it does not respond, the site uses last night’s copy. Maps by OpenFreeMap, routes by FOSSGIS, addresses by Nominatim, towns from <a href="https://github.com/opendatasicilia/comuni-italiani">opendatasicilia</a>, borders from <a href="https://github.com/openpolis/geojson-italy">openpolis</a>. The code is on <a href="https://github.com/matthew-2000/a-quante-pinte">GitHub</a>.</p>
+    <p>A personal project by <a href="https://matthew-2000.github.io/">Matteo Ercolino</a>, not affiliated with Guinness or Diageo. <a href="./privacy-policy.html">Privacy</a>.</p>
   </main>
   <script type="module" src="/src/how.ts"></script>
 </body>

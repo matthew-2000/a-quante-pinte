@@ -1,15 +1,18 @@
 import '@fontsource-variable/bricolage-grotesque';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './app.css';
+import { showPub } from './card';
 import { clearDesert, drawDesert } from './desert';
 import { $, el, html } from './dom';
+import { pick, startForm } from './form';
 import { t } from './format';
-import { closePopup, drawPubs, fitItaly, map, pubAt, scale, showPub, startMap } from './map';
+import { followLive, loadData, refresh } from './live';
+import { closePopup, drawPubs, fitItaly, map, pubAt, scale, startMap } from './map';
 import { hideNear, setOrigin, thinTicks } from './near';
 import { render } from './panel';
 import { pintSvg } from './pint';
+import { fromPub } from './reports';
 import { startSearch } from './search';
-import { loadPubs } from './services';
 import { changed, onChange, state, writeHash } from './state';
 
 function setMode(next: typeof state.mode) {
@@ -28,12 +31,6 @@ function setMode(next: typeof state.mode) {
   }
   fitItaly();
   changed();
-}
-
-function refresh() {
-  if (!state.data) return changed();
-  drawPubs();
-  if (state.origin) setOrigin(state.origin, state.originName); else changed();
 }
 
 /** #lat,lng riapre un punto; #deserto e #deserto-tutti aprono il deserto. */
@@ -55,13 +52,14 @@ async function boot() {
   loader.hidden = false;
   loader.replaceChildren(html(pintSvg(1, 'pour')), el('p', { class: 'loud' }, t().loading), el('p', {}, t().loadingNote));
   try {
-    state.data = await loadPubs();
+    await loadData();
     await ready;
     drawPubs(); changed();
     map.resize();
     fitItaly(false);
     loader.hidden = true;
     readHash();
+    followLive();
   } catch (err) {
     console.error(err);
     const again = el('button', { type: 'button', class: 'primary' }, t().retry);
@@ -76,7 +74,8 @@ $('#lang').addEventListener('click', () => {
   scale.draw(); changed();
 });
 document.querySelectorAll<HTMLElement>('[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode as typeof state.mode)));
-$('#only').addEventListener('change', (ev) => { state.onlyConfirmed = (ev.target as HTMLInputElement).checked; refresh(); });
+$('#only').addEventListener('change', (ev) => { state.onlyConfirmed = (ev.target as HTMLInputElement).checked; closePopup(); refresh(); });
+$('#skip').addEventListener('change', (ev) => { state.skipNoDraft = (ev.target as HTMLInputElement).checked; closePopup(); refresh(); });
 $('#fold').addEventListener('click', () => { state.folded = !state.folded; changed(); });
 window.addEventListener('hashchange', () => { if (state.data) readHash(); });
 $('#center').addEventListener('click', () => { const c = map.getCenter(); setOrigin([c.lng, c.lat]); });
@@ -88,8 +87,10 @@ $('#locate').addEventListener('click', () => {
 
 // Firefox ripristina le spunte quando si ricarica la pagina.
 state.onlyConfirmed = $<HTMLInputElement>('#only').checked;
+state.skipNoDraft = $<HTMLInputElement>('#skip').checked;
 onChange(render);
 startSearch();
+startForm();
 render();
 let ready: Promise<void>;
 try {
@@ -97,6 +98,7 @@ try {
   map.on('click', (ev) => {
     // Con l'Italia intera i pub sono fitti: lì un tocco sceglie sempre il punto di partenza.
     const pub = state.mode === 'desert' || map.getZoom() >= 9 ? pubAt(ev.point) : undefined;
+    if (state.reporting) return pick([ev.lngLat.lng, ev.lngLat.lat], pub && fromPub(pub));
     if (pub) showPub(pub);
     else if (state.mode === 'near' && state.data) setOrigin([ev.lngLat.lng, ev.lngLat.lat]);
   });
