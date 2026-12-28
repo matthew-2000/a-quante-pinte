@@ -1,5 +1,9 @@
 // Condiviso tra il sito e scripts/fetch-pubs.mjs, così le regole restano una sola.
-export const OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
+/** Istanze pubbliche, in ordine di preferenza. */
+export const OVERPASS_URLS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
+];
 
 const IRISH_NAME = 'irish|guinness|dublin|shamrock|galway|molly malone';
 

@@ -1,6 +1,6 @@
 import type { FeatureCollection, Point } from 'geojson';
 import { DETOUR, PINT_SECONDS, WALK_KMH, estimatedIsochrones, metersToPints, nearest, secondsToPints, type LngLat } from './geo';
-import { OVERPASS_QUERY, OVERPASS_URL, toGeoJSON } from './osm.js';
+import { OVERPASS_QUERY, OVERPASS_URLS, toGeoJSON } from './osm.js';
 
 export interface Pub { lng: number; lat: number; osm: string; name: string; confirmed: boolean; address: string; hours: string }
 export interface Dataset { pubs: Pub[]; updated: Date }
@@ -24,13 +24,21 @@ export async function loadPubs(): Promise<Dataset> {
     const saved = JSON.parse(localStorage.getItem(CACHE_KEY) ?? 'null');
     if (saved && Date.now() - Date.parse(saved.updated) < DAY) return parse(saved);
   } catch { /* storage non disponibile */ }
-  const res = await fetch(OVERPASS_URL, {
-    method: 'POST', body: new URLSearchParams({ data: OVERPASS_QUERY }), signal: AbortSignal.timeout(100_000),
-  });
-  if (!res.ok) throw new Error(`Overpass ${res.status}`);
-  const live = { updated: new Date().toISOString(), ...toGeoJSON(await res.json()) };
+  const live = { updated: new Date().toISOString(), ...(await queryOverpass()) };
   try { localStorage.setItem(CACHE_KEY, JSON.stringify(live)); } catch { /* idem */ }
   return parse(live);
+}
+
+async function queryOverpass() {
+  let last: unknown;
+  for (const url of OVERPASS_URLS) {
+    try {
+      const res = await fetch(url, { method: 'POST', body: new URLSearchParams({ data: OVERPASS_QUERY }), signal: AbortSignal.timeout(60_000) });
+      if (!res.ok) throw new Error(`Overpass ${res.status}`);
+      return toGeoJSON(await res.json());
+    } catch (err) { last = err; }
+  }
+  throw last;
 }
 
 async function valhalla(path: string, body: unknown, signal: AbortSignal) {
