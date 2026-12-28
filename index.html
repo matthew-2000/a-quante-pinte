@@ -19,6 +19,7 @@
 </head>
 <body>
   <main id="map"></main>
+  <button id="start-report" type="button" data-t="report" hidden></button>
   <aside id="panel">
     <header class="foam">
       <h1 data-t="title"></h1>
@@ -27,6 +28,8 @@
     </header>
     <p id="peek" hidden></p>
     <div class="stout" id="body">
+      <section id="report" aria-labelledby="report-title" hidden></section>
+      <div id="main">
       <div class="modes" role="group">
         <button type="button" data-mode="near" data-t="near"></button>
         <button type="button" data-mode="desert" data-t="desert"></button>
@@ -42,12 +45,17 @@
         <button id="locate" type="button" class="primary" data-t="locate"></button>
         <button id="center" type="button" class="plain" data-t="center"></button>
       </div>
-      <label class="check" id="filter"><input id="only" type="checkbox"><span data-t="only"></span></label>
+      <div>
+        <label class="check" id="filter"><input id="only" type="checkbox"><span data-t="only"></span></label>
+        <label class="check"><input id="skip" type="checkbox"><span data-t="skipNoDraft"></span></label>
+      </div>
       <footer>
         <p id="data"></p>
-        <p><a id="how" data-t="how"></a></p>
+        <p id="data-reports"></p>
+        <p class="links"><a id="how" data-t="how"></a><a id="privacy" data-t="privacy"></a></p>
         <details><summary data-t="about"></summary><p data-t="aboutText"></p></details>
       </footer>
+      </div>
     </div>
   </aside>
   <div id="loader" role="status"></div>

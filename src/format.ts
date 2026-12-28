@@ -1,6 +1,7 @@
 import { PINT_SECONDS } from './geo';
 import { clock, dayName, openStatus } from './hours';
 import { strings } from './i18n';
+import { SERVICES } from './reports';
 import type { Pub } from './services';
 import { state } from './state';
 
@@ -22,4 +23,19 @@ export function hoursText(p: Pub): string {
   return (st.open ? t().openUntil : t().opensAt)(clock(st.until, state.lang), dayName(st.until, state.lang));
 }
 
-export const editUrl = (p: Pub) => { const [type, id] = p.osm.split('/'); return `https://www.openstreetmap.org/edit?${type}=${id}`; };
+/** L'editor di OSM sul locale, oppure sul punto in cui aggiungerlo. */
+export const editUrl = (p: Pub) => { const [type, id] = p.osm.split('/'); return `https://www.openstreetmap.org/edit${id ? `?${type}=${id}` : `#map=19/${p.lat}/${p.lng}`}`; };
+
+export const longDate = (d: Date) => d.toLocaleDateString(state.lang, { day: 'numeric', month: 'long', year: 'numeric' });
+
+/** Cosa si sa di un locale: una frase per fonte, perché non pesano allo stesso modo. */
+export function facts(p: Pub): { text: string; mark?: 'yes' | 'maybe' | 'gone' }[] {
+  const r = p.report, out: ReturnType<typeof facts> = [];
+  if (p.gone) out.push({ text: t().gone(r!.gone, r!.n), mark: 'gone' });
+  if (p.listed) out.push({ text: p.tagged ? t().confirmed : t().probable, ...(p.gone ? {} : { mark: p.tagged ? 'yes' : 'maybe' }) });
+  if (r?.n && !p.gone) out.push({ text: r.status === 'confirmed' ? t().confirmedBy(r.n) : t().unverified(r.n), mark: r.status === 'confirmed' ? 'yes' : 'maybe' });
+  out.push({ text: r?.n ? t().serves(SERVICES.filter((s) => r[s]).map((s) => `${t().services[s].toLowerCase()} (${r[s]})`).join(', ')) : t().servesUnknown });
+  if (r?.last) out.push({ text: t().last(longDate(new Date(`${r.last}T12:00`))) + (r.stale ? ` ${t().stale}` : '') });
+  if (r?.gone && !p.gone) out.push({ text: t().doubts(r.gone) });
+  return out;
+}

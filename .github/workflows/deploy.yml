@@ -19,7 +19,11 @@ jobs:
       # Su un push si pubblica lo stesso: il sito caricherà i dati dal vivo.
       - run: npm run data
         continue-on-error: ${{ github.event_name == 'push' }}
+      # Copia di riserva delle segnalazioni. Un errore di Supabase non ferma mai il resto.
+      - run: npm run data:reports
+        continue-on-error: true
       - run: npm run build
+        env: { VITE_TURNSTILE_SITE_KEY: '${{ vars.TURNSTILE_SITE_KEY }}' } # chiave pubblica
       # Solo sui push: di notte cambia solo il file dei dati, non il codice.
       - run: npm run test:e2e
         if: github.event_name == 'push'

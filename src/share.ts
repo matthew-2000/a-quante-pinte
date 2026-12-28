@@ -6,7 +6,7 @@ import { state } from './state';
 export function shareButton(text: string) {
   const b = el('button', { type: 'button', class: 'as-link' }, t().share);
   b.addEventListener('click', async () => {
-    const url = `${location.origin}${location.pathname}${state.lang === 'en' ? '?state.lang=en' : ''}${location.hash}`;
+    const url = `${location.origin}${location.pathname}${state.lang === 'en' ? '?lang=en' : ''}${location.hash}`;
     if (navigator.share && matchMedia('(pointer: coarse)').matches) {
       try { await navigator.share({ title: t().title, text, url }); return; } catch (err) { if ((err as Error).name === 'AbortError') return; }
     }

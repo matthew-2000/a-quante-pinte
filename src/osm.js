@@ -17,13 +17,40 @@ area["ISO3166-1"="IT"][admin_level=2]->.it;
 out tags center;`;
 
 /**
+ * I locali che si possono segnalare intorno a un punto. Ci sono anche i cafe:
+ * in Italia molti bar sono registrati così. La prima parte dice se il punto è in Italia.
+ */
+export const nearbyQuery = (lat, lng, meters) => `[out:json][timeout:15];
+is_in(${lat},${lng})->.a;
+area.a["ISO3166-1"="IT"];
+out ids;
+nwr["amenity"~"^(bar|pub|restaurant|cafe|biergarten)$"](around:${meters},${lat},${lng});
+out tags center;`;
+
+/** @param {any} json */
+export function toPlaces(json) {
+  check(json);
+  const elements = json.elements ?? [];
+  const places = [];
+  for (const el of elements) {
+    const lng = el.lon ?? el.center?.lon, lat = el.lat ?? el.center?.lat;
+    if (el.type === 'area' || lng == null || lat == null) continue;
+    places.push({ osm: `${el.type}/${el.id}`, name: el.tags?.name ?? '', note: address(el.tags ?? {}), lng, lat });
+  }
+  return { inItaly: elements.some((el) => el.type === 'area'), places };
+}
+
+const address = (t) => [[t['addr:street'], t['addr:housenumber']].filter(Boolean).join(' '), t['addr:city']].filter(Boolean).join(', ');
+const check = (json) => { if (json.remark && /error|timed out/i.test(json.remark)) throw new Error(`Overpass: ${json.remark}`); };
+
+/**
  * Da risposta Overpass a GeoJSON. "confirmed" solo se il tag brewery cita
  * Guinness; tutto il resto è un'ipotesi e resta marcato come tale.
  * @param {any} json
  * @returns {import('geojson').FeatureCollection<import('geojson').Point>}
  */
 export function toGeoJSON(json) {
-  if (json.remark && /error|timed out/i.test(json.remark)) throw new Error(`Overpass: ${json.remark}`);
+  check(json);
   const features = [];
   for (const el of json.elements ?? []) {
     const t = el.tags ?? {};
@@ -36,7 +63,7 @@ export function toGeoJSON(json) {
         osm: `${el.type}/${el.id}`,
         name: t.name ?? '',
         confirmed: /guinness/i.test(t.brewery ?? ''),
-        address: [[t['addr:street'], t['addr:housenumber']].filter(Boolean).join(' '), t['addr:city']].filter(Boolean).join(', '),
+        address: address(t),
         hours: t.opening_hours ?? '',
       },
     });

@@ -1,14 +1,18 @@
 import type { Marker } from 'maplibre-gl';
 import { t } from './format';
-import { METERS_PER_PINT, pintTicks, type LngLat } from './geo';
+import { METERS_PER_PINT, nearest, pintTicks, type LngLat } from './geo';
 import { closePopup, empty, fit, map, marker, setData } from './map';
-import { isochrones, walkToNearest } from './services';
+import { isochrones, walkToNearest, type Walk } from './services';
 import { activePubs, changed, state, writeHash } from './state';
 
 /** Isocrone in pinte, dalla più larga: così le piccole restano sopra. */
 export const RINGS = [5, 3, 1];
 let job = new AbortController();
 let originMark: Marker | null = null;
+/** I locali in gara per il punto scelto: se non cambiano, non serve rifare il percorso. */
+let rivals = '';
+const rivalsAt = (at: LngLat) => nearest(activePubs(), at, 6).map((x) => x.item.key).join();
+const current = (walk: Walk) => ({ ...walk, pub: state.data?.pubs.find((p) => p.key === walk.pub.key) ?? walk.pub });
 
 function drawRoute() {
   if (!state.walk) { setData('route', empty); setData('ticks', empty); return; }
@@ -40,12 +44,13 @@ export async function setOrigin(at: LngLat, name = '') {
   setData('iso', empty);
   changed();
   const pubs = activePubs();
+  rivals = rivalsAt(at);
   const lat = 6 * METERS_PER_PINT / 111_000, lng = lat / Math.cos(at[1] * Math.PI / 180);
   fit([[at[0] - lng, at[1] - lat], [at[0] + lng, at[1] + lat]], 16, 1200);
   try {
     const [route, areas] = await Promise.all([walkToNearest(pubs, at, signal), isochrones(at, RINGS, signal)]);
     if (signal.aborted) return;
-    state.walk = route; state.isoEstimated = areas.estimated; state.busy = false;
+    state.walk = route && current(route); state.isoEstimated = areas.estimated; state.busy = false;
     areas.data.features.sort((a, b) => b.properties!.pints - a.properties!.pints);
     setData('iso', areas.data);
     drawRoute();
@@ -58,6 +63,13 @@ export async function setOrigin(at: LngLat, name = '') {
       ], 36, 900);
     }
   } catch (err) { if (!signal.aborted) throw err; }
+}
+
+/** I dati dei locali sono cambiati: rifà il percorso solo se può cambiare la risposta. */
+export function refreshNear() {
+  if (state.origin && rivals !== rivalsAt(state.origin)) return void setOrigin(state.origin, state.originName);
+  if (state.walk) state.walk = current(state.walk);
+  changed();
 }
 
 /** Toglie dalla mappa partenza, percorso e isocrone, senza dimenticare il punto scelto. */

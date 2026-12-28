@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Privacy, A quante pinte?</title>
+  <meta name="description" content="Quali dati usa A quante pinte?, dove vanno e per quanto tempo.">
+  <meta name="theme-color" content="#f3e3c3">
+  <link rel="alternate" hreflang="it" href="https://matthew-2000.github.io/a-quante-pinte/privacy.html">
+  <link rel="alternate" hreflang="en" href="https://matthew-2000.github.io/a-quante-pinte/privacy-policy.html">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+</head>
+<body>
+  <header>
+    <nav><a href="./?lang=it">Torna alla mappa</a><a href="./privacy-policy.html" lang="en">English</a></nav>
+    <h1>Privacy</h1>
+  </header>
+  <main>
+    <p>Il sito è un progetto personale di <a href="https://matthew-2000.github.io/it/">Matteo Ercolino</a>. Non ha account, pubblicità né statistiche sulle visite. Non chiede nome o email.</p>
+
+    <h2>Se guardi la mappa</h2>
+    <p>Il browser salva la lingua scelta e, a volte, una copia dei locali. Restano sul tuo dispositivo. La posizione si usa solo se la chiedi tu, con il pulsante, e il sito non la registra come tua. Arriva nel database solo se la scegli come punto di un locale che aggiungi a mano.</p>
+    <p>Per funzionare il sito contatta altri servizi. Come ogni sito che visiti, vedono il tuo indirizzo IP:</p>
+    <ul>
+      <li><strong>GitHub Pages</strong> ospita il sito.</li>
+      <li><strong>OpenFreeMap</strong> fornisce le mappe della zona che guardi.</li>
+      <li><strong>Supabase</strong> fornisce le segnalazioni aggiornate.</li>
+      <li><strong>Valhalla di FOSSGIS</strong> calcola i percorsi e riceve il punto di partenza, arrotondato a circa 10 metri.</li>
+      <li><strong>Nominatim di OpenStreetMap</strong> riceve gli indirizzi che cerchi.</li>
+      <li><strong>Overpass</strong> riceve il punto da cui segnali, arrotondato a circa 10 metri, per trovare i locali vicini. Se manca la copia notturna dei dati, fornisce anche i locali.</li>
+    </ul>
+
+    <h2>Se invii una segnalazione</h2>
+    <p>Al primo invio nasce un codice casuale, che distingue il tuo dispositivo dagli altri senza dire chi sei. Serve a contare una segnalazione per locale, a lasciartela modificare e a fermarsi a 10 invii al giorno.</p>
+    <p>Nel database, su server Supabase a Francoforte, restano:</p>
+    <ul>
+      <li>il locale: nome, posizione ed eventuale ID di OpenStreetMap. Se lo aggiungi a mano, la posizione è il punto che hai scelto sulla mappa;</li>
+      <li>cosa hai segnalato, il codice casuale e le date di invio.</li>
+    </ul>
+    <p>Supabase registra IP e tipo di browser quando nasce il codice. Il sito li cancella dal database appena la segnalazione arriva; una pulizia automatica ripete il controllo ogni ora. Supabase può tenerli più a lungo nei propri registri tecnici.</p>
+    <p>Al primo invio, e se il codice viene perso, <strong>Cloudflare Turnstile</strong> controlla che tu non sia un bot. Riceve l’IP e alcune informazioni sul browser, secondo la <a href="https://www.cloudflare.com/turnstile-privacy-policy/">sua informativa</a>.</p>
+    <p>Nel browser restano il codice e un promemoria delle tue segnalazioni, per mostrartele già compilate.</p>
+
+    <h2>Cosa è pubblico</h2>
+    <p>Per ogni locale: nome, posizione, numero di segnalazioni per tipo e giorno dell’ultima conferma. Il codice casuale non è mai pubblico. I contributi sono sotto licenza <a href="https://opendatacommons.org/licenses/odbl/">ODbL</a>, quindi altri possono riusarli. Non scrivere dati personali nel nome di un locale.</p>
+
+    <h2>Per quanto tempo</h2>
+    <p>Le segnalazioni restano finché esiste il progetto, insieme al codice che le ha inviate. Un codice senza segnalazioni sparisce dopo circa 30 giorni. Gli orari usati per il limite giornaliero spariscono dopo circa due giorni.</p>
+    <p>Se cancelli i dati del sito dal browser, non posso più collegarti alle tue segnalazioni, e nemmeno tu puoi modificarle.</p>
+
+    <h2>Domande e richieste</h2>
+    <p>Per far correggere o cancellare qualcosa, apri una <a href="https://github.com/matthew-2000/a-quante-pinte/issues">segnalazione su GitHub</a>. È pubblica: non scriverci dati personali.</p>
+  </main>
+  <script type="module" src="/src/page.ts"></script>
+</body>
+</html>

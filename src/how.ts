@@ -3,7 +3,9 @@ import './how.css';
 import type { MultiPolygon } from 'geojson';
 import italiaJson from './italia.json';
 import { bounds, findDesert, metersToPints, type Cell, type Desert } from './geo';
+import { mergeReports } from './reports';
 import { loadPubs } from './services';
+import { liveReports, savedReports } from './supabase';
 
 const italia = (italiaJson as any).geometries[0] as MultiPolygon;
 const lang = document.documentElement.lang === 'it' ? 'it' : 'en';
@@ -34,7 +36,8 @@ const canvas = $<HTMLCanvasElement>('#cells');
 const ctx = canvas.getContext('2d')!;
 
 async function start() {
-  const { pubs } = await loadPubs();
+  const [{ pubs: osm }, live, saved] = await Promise.all([loadPubs(), liveReports(), savedReports()]);
+  const pubs = mergeReports(osm, (live ?? saved)?.places ?? []).filter((p) => !p.gone);
   const ok = pubs.filter((p) => p.confirmed);
   $('#today').textContent = text.data(num(ok.length), num(pubs.length - ok.length));
 

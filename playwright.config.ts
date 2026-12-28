@@ -15,5 +15,9 @@ export default defineConfig({
     { name: 'computer', use: { ...common, viewport: { width: 1280, height: 800 } } },
     { name: 'telefono', use: { ...common, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, userAgent: devices['Pixel 7'].userAgent } },
   ],
-  webServer: { command: `npx vite preview --port ${port} --strictPort`, port, reuseExistingServer: false },
+  // Una build a parte, con servizi finti: i test non possono scrivere nel database vero.
+  webServer: {
+    command: `npx vite build --outDir dist-e2e --logLevel warn && npx vite preview --outDir dist-e2e --port ${port} --strictPort`, port, reuseExistingServer: false,
+    env: { VITE_SUPABASE_URL: 'https://supabase.test', VITE_SUPABASE_KEY: 'chiave-di-prova', VITE_TURNSTILE_SITE_KEY: '1x00000000000000000000AA' },
+  },
 });
