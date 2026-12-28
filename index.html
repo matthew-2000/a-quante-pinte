@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>A quante pinte?</title>
+  <meta name="description" content="Quanto è lontana la prossima Guinness, misurato in pinte. Una mappa di Matteo Ercolino su dati OpenStreetMap.">
+  <meta name="theme-color" content="#120906">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+</head>
+<body>
+  <main id="map"></main>
+  <aside id="panel">
+    <header class="foam">
+      <h1 data-t="title"></h1>
+      <button id="lang" type="button"></button>
+    </header>
+    <div class="stout">
+      <div class="modes" role="group">
+        <button type="button" data-mode="near" data-t="near"></button>
+        <button type="button" data-mode="desert" data-t="desert"></button>
+      </div>
+      <section id="answer" aria-live="polite"></section>
+      <div id="actions">
+        <button id="locate" type="button" class="primary" data-t="locate"></button>
+        <button id="center" type="button" class="plain" data-t="center"></button>
+      </div>
+      <label class="check"><input id="only" type="checkbox"><span data-t="only"></span></label>
+      <footer>
+        <p id="data"></p>
+        <details><summary data-t="about"></summary><p data-t="aboutText"></p></details>
+      </footer>
+    </div>
+  </aside>
+  <div id="loader" role="status"></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
