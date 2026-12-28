@@ -119,11 +119,14 @@ export const samePlace = (a: string, b: string) => plain(a) === plain(b);
 
 /** Indirizzi con Nominatim: una richiesta per invio, mai mentre si scrive (regole del servizio). */
 export async function findAddress(query: string, lang: string): Promise<Place[]> {
-  const url = `https://nominatim.openstreetmap.org/search?${new URLSearchParams({ q: query, format: 'jsonv2', countrycodes: 'it', limit: '4', 'accept-language': lang })}`;
+  const url = `https://nominatim.openstreetmap.org/search?${new URLSearchParams({ q: query, format: 'jsonv2', countrycodes: 'it', limit: '4', addressdetails: '1', 'accept-language': lang })}`;
   const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
   if (!res.ok) throw new Error(`Nominatim ${res.status}`);
-  return ((await res.json()) as { display_name: string; lat: string; lon: string }[]).map((r) => {
-    const [name, ...rest] = r.display_name.split(', ');
-    return { name: /^\d/.test(name) && rest.length ? `${rest.shift()} ${name}` : name, note: rest.slice(0, 3).join(', '), at: [+r.lon, +r.lat] as LngLat };
+  type Hit = { name: string; display_name: string; lat: string; lon: string; address: Record<string, string | undefined> };
+  return ((await res.json()) as Hit[]).map(({ name, display_name, lat, lon, address: a }) => {
+    const street = [a.road, a.house_number].filter(Boolean).join(' ');
+    const town = a.city ?? a.town ?? a.village ?? a.municipality ?? '';
+    const title = street || name || town || display_name.split(', ')[0];
+    return { name: title, note: [title === town ? '' : town, a.county ?? a.state].filter(Boolean).join(', '), at: [+lon, +lat] as LngLat };
   });
 }
