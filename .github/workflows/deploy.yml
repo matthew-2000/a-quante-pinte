@@ -10,8 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     environment: { name: github-pages, url: '${{ steps.pages.outputs.page_url }}' }
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm test
@@ -20,7 +20,10 @@ jobs:
       - run: npm run data
         continue-on-error: ${{ github.event_name == 'push' }}
       - run: npm run build
-      - uses: actions/upload-pages-artifact@v3
+      # Solo sui push: di notte cambia solo il file dei dati, non il codice.
+      - run: npm run test:e2e
+        if: github.event_name == 'push'
+      - uses: actions/upload-pages-artifact@v5
         with: { path: dist }
       # Se in Settings > Pages la sorgente è un ramo, GitHub pubblica anche i file
       # grezzi: si aspetta che finisca, così l'ultima versione online è la build.
@@ -34,4 +37,4 @@ jobs:
             sleep 10
           done
       - id: pages
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

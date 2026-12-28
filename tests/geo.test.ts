@@ -5,7 +5,7 @@ import { METERS_PER_PINT, contains, decodePolyline, distanceToNearest, findDeser
 import comuni from '../src/comuni.json';
 import { openStatus } from '../src/hours';
 import { matchPlaces, type Place } from '../src/services';
-import { toGeoJSON } from '../src/osm.js';
+import { toGeoJSON, whyImplausible } from '../src/osm.js';
 
 const italia = (italiaJson as any).geometries[0] as MultiPolygon;
 const square: MultiPolygon = { type: 'MultiPolygon', coordinates: [[[[10, 44], [11, 44], [11, 45], [10, 45], [10, 44]]]] };
@@ -82,4 +82,14 @@ describe('orari', () => {
   it('aperto', () => expect(openStatus(list, upd, new Date('2026-12-29T23:00Z'))).toEqual({ open: true, until: new Date('2026-12-30T00:30Z') }));
   it('chiuso', () => expect(openStatus(list, upd, new Date('2026-12-29T12:00Z'))?.open).toBe(false));
   it('dati vecchi: nessuna risposta', () => expect(openStatus(list, upd, new Date('2027-02-01T12:00Z'))).toBeNull());
+});
+
+describe('dati sospetti', () => {
+  const now = Date.parse('2026-12-28T03:17Z');
+  const set = (ok: number, maybe: number, updated = '2026-12-27T03:17Z') => ({ updated, features: Array.from({ length: ok + maybe }, (_, i) => ({ properties: { confirmed: i < ok } })) });
+  it('accetta variazioni normali', () => expect(whyImplausible(set(40, 120), set(42, 126), now)).toBeNull());
+  it('rifiuta un crollo dei locali', () => expect(whyImplausible(set(42, 40), set(42, 126), now)).toMatch(/82 locali/));
+  it('rifiuta un crollo dei confermati', () => expect(whyImplausible(set(5, 160), set(42, 126), now)).toMatch(/5 confermati/));
+  it('rifiuta una risposta minuscola anche senza storico', () => expect(whyImplausible(set(5, 5), null, now)).toMatch(/solo 10/));
+  it('dopo una settimana accetta il nuovo livello', () => expect(whyImplausible(set(20, 60), set(42, 126, '2026-12-15T03:17Z'), now)).toBeNull());
 });

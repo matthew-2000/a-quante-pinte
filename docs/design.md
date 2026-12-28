@@ -1,13 +1,34 @@
-# A quante pinte? — design
+# A quante pinte? — note di progetto
 
-**Perché.** Un progetto da portfolio che faccia sorridere e mostri ragionamento spaziale. Vive in una repo propria; il sito personale lo linka.
+**Perché.** Un progetto da portfolio che faccia sorridere e mostri ragionamento spaziale. Funziona anche con dati incompleti, perché dichiara quanto sono incompleti.
 
-**Approcci valutati.** Vetrina su tutta l'Italia (scelta: regge anche con dati incompleti) oppure strumento locale verificato a mano (più utile la sera, ma da mantenere).
+## Regole sui dati
 
-**Cosa fa.** Distanza in pinte (119,5 s a 5 km/h, circa 166 m) dal locale più vicino; isocrone a 1, 3 e 5 pinte; punto d'Italia più lontano da una spina.
+- "Confermato" solo se il tag `brewery` cita Guinness. Gli Irish pub senza tag sono "probabili".
+- Il deserto mostra sempre entrambi i risultati, perché cambiano molto.
+- Stime, servizi non raggiungibili e data dei dati sono sempre visibili.
+- Di notte, un calo oltre il 30% dei locali è sospetto: restano online i dati di prima (`whyImplausible` in `src/osm.js`). Dopo una settimana il nuovo livello viene accettato.
 
-**Regole sui dati.** "Confermato" solo con `brewery` che cita Guinness. Gli Irish pub senza tag sono "probabili" e si possono escludere. Stime e dati mancanti sono sempre dichiarati.
+## Com'è diviso il codice
 
-**Non fa.** Recensioni, prezzi, account, backend. Nessun logo o arpa: sono marchi registrati.
+| File | Cosa fa |
+| --- | --- |
+| `geo.ts` | Calcoli puri: distanze, deserto, tacche del percorso |
+| `osm.js` | Query Overpass e regole sui dati, condivise con lo script notturno |
+| `services.ts` | Locali, percorsi Valhalla, comuni, indirizzi Nominatim |
+| `state.ts` | Lo stato dell'interfaccia; `changed()` ridisegna il pannello |
+| `map.ts`, `style.ts`, `heat.ts` | Mappa MapLibre, stile "stout", superficie delle distanze |
+| `near.ts`, `desert.ts` | Le due viste |
+| `panel.ts`, `search.ts`, `share.ts` | Pannello, ricerca, condivisione |
+| `how.ts` | La dimostrazione della pagina "Come funziona" |
+| `main.ts` | Avvio, link diretti, eventi |
 
-**Dove.** Vite, TypeScript e MapLibre su GitHub Pages. Tile OpenFreeMap, percorsi Valhalla (FOSSGIS), dati Overpass aggiornati ogni notte.
+## Scelte
+
+- **Niente server.** I dati sono un file rigenerato ogni notte. Gli orari di apertura si calcolano lì, così il browser non scarica la libreria che li interpreta.
+- **Comuni in locale, indirizzi in rete.** Nominatim non ammette il completamento automatico: si interroga solo all'invio.
+- **Coordinate arrotondate** a circa 10 metri prima di mandarle al servizio di percorsi.
+
+## Fuori dal progetto
+
+Recensioni, prezzi, account, logo o arpa della Guinness.

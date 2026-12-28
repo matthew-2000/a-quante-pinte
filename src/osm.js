@@ -43,3 +43,22 @@ export function toGeoJSON(json) {
   }
   return { type: 'FeatureCollection', features };
 }
+
+const DAY = 864e5;
+const count = (data) => ({ all: data.features.length, ok: data.features.filter((f) => f.properties.confirmed).length });
+
+/**
+ * Overpass può rispondere con dati parziali senza segnalare errori. Un calo
+ * oltre il 30% in un giorno è sospetto: si tengono i dati di prima. Se però il
+ * calo dura da più di una settimana, è la mappa a essere cambiata davvero.
+ * @returns {string | null} il motivo del rifiuto, oppure null se i dati vanno bene
+ */
+export function whyImplausible(next, previous, now = Date.now()) {
+  const a = count(next);
+  if (a.all < 50) return `solo ${a.all} locali`;
+  if (!previous || now - Date.parse(previous.updated) > 7 * DAY) return null;
+  const b = count(previous);
+  if (a.all < b.all * 0.7) return `${a.all} locali invece di ${b.all}`;
+  if (b.ok >= 10 && a.ok < b.ok * 0.7) return `${a.ok} confermati invece di ${b.ok}`;
+  return null;
+}

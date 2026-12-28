@@ -1,22 +1,23 @@
 // Scarica i locali da OpenStreetMap in public/data/pubs.json.
-// Se Overpass non risponde, riusa i dati già online: hanno la loro data.
+// Se Overpass non risponde, o risponde con dati sospetti, riusa quelli già online: hanno la loro data.
 process.env.TZ = 'Europe/Rome'; // gli orari OSM sono in ora locale
 import { mkdir, writeFile } from 'node:fs/promises';
 import OpeningHours from 'opening_hours';
-import { OVERPASS_QUERY, OVERPASS_URLS, toGeoJSON } from '../src/osm.js';
+import { OVERPASS_QUERY, OVERPASS_URLS, toGeoJSON, whyImplausible } from '../src/osm.js';
 
 const SITE = process.env.SITE_URL ?? 'https://matthew-2000.github.io/a-quante-pinte/';
 const headers = { 'User-Agent': 'a-quante-pinte/1.0 (+https://github.com/matthew-2000/a-quante-pinte)', Accept: 'application/json' };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function fromOverpass() {
+async function fromOverpass(previous) {
   for (let round = 1; round <= 3; round++) {
     for (const url of OVERPASS_URLS) {
       try {
         const res = await fetch(url, { method: 'POST', headers, body: new URLSearchParams({ data: OVERPASS_QUERY }), signal: AbortSignal.timeout(100_000) });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = toGeoJSON(await res.json());
-        if (!data.features.length) throw new Error('nessun locale');
+        const problem = whyImplausible(data, previous);
+        if (problem) throw new Error(`dati sospetti, ${problem}`);
         return { updated: new Date().toISOString(), ...withOpenings(data) };
       } catch (err) { console.warn(`${new URL(url).host}, giro ${round}: ${err.message}`); }
     }
@@ -47,10 +48,11 @@ async function fromSite() {
   } catch { return null; }
 }
 
-let data = await fromOverpass();
+const previous = await fromSite();
+let data = await fromOverpass(previous);
 if (!data) {
-  console.log('::warning::Overpass non risponde: riuso i dati già pubblicati.');
-  data = await fromSite();
+  console.log('::warning::Nessuna risposta affidabile da Overpass: riuso i dati già pubblicati.');
+  data = previous;
 }
 if (!data) { console.error('::error::Nessun dato disponibile.'); process.exit(1); }
 await mkdir('public/data', { recursive: true });
